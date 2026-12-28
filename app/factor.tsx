@@ -33,7 +33,21 @@ export function Factor({
       active = false;
     };
   }, [client]);
-  if (ready && !factor)
+  const [allowed, allow] = useState(false);
+  useEffect(() => {
+    let current = true;
+    if (ready && !factor)
+      client.rpc("studio_owner").then(({ data }) => {
+        if (current) {
+          if (data === true) allow(true);
+          else N("Access denied.");
+        }
+      });
+    return () => {
+      current = false;
+    };
+  }, [client, ready, factor]);
+  if (allowed && ready && !factor)
     return (
       <>
         {children}

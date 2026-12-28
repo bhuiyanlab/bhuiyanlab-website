@@ -37,6 +37,9 @@ try {
       json: { message: "test" },
     }),
   );
+  await page.route("**/rest/v1/site_content**", (r) =>
+    r.fulfill({ json: { revision: 1, content: {} } }),
+  );
   await page.goto(root + "/admin", { waitUntil: "networkidle" });
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
@@ -45,7 +48,15 @@ try {
   await click("Sign in");
   await page.getByText(/Sign-in failed/).waitFor();
   await click("Set or reset password");
+  const recoveryRequest = page.waitForRequest((r) =>
+    r.url().includes("/auth/v1/recover"),
+  );
   await click("Send setup email");
+  const endpoint = new URL((await recoveryRequest).url());
+  assert.equal(
+    endpoint.searchParams.get("redirect_to"),
+    "https://bhuiyanlab.com/admin",
+  );
   await page.fill(
     "input[name=link]",
     "https://example.org/auth/v1/verify?token=test&type=recovery",
@@ -60,7 +71,7 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
-  await click("Back to sign in");
+
   const user = {
     id: crypto.randomUUID(),
     email: "owner@example.org",
@@ -77,7 +88,7 @@ try {
   ).toString("base64url");
   await page.route("**/auth/v1/**", (r) =>
     r.fulfill({
-      json: r.request().url().includes("/token")
+      json: /auth\/v1\/(token|verify)/.test(r.request().url())
         ? {
             user,
             expires_in: 3600,
@@ -108,7 +119,18 @@ try {
           : [],
     });
   });
-  await page.fill("input[name=password]", "fixture");
+  await page.fill(
+    "input[name=link]",
+    endpoint.origin +
+      "/auth/v1/verify?token=fixture&type=recovery&redirect_to=http://localhost:3000",
+  );
+  await click("Verify link");
+  await page.fill("input[name=password]", "mock-new-password");
+  await page.fill("input[name=repeat]", "mock-new-password");
+  await click("Save password");
+  await page.getByText(/Password saved/).waitFor();
+  assert.equal(page.url(), root + "/admin");
+  await page.fill("input[name=password]", "mock-new-password");
   await click("Sign in");
   await click("Analytics");
   await page.getByText("Visitor activity").waitFor();
@@ -118,6 +140,25 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await click("Site settings");
+  await page.getByLabel("Support email").fill("contact@example.org");
+  await click("Preview changes");
+  await page
+    .getByText("contact@example.org", { exact: false })
+    .first()
+    .waitFor();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await click("Edit again");
+  await page.route("**/rest/v1/rpc/studio_owner", (r) =>
+    r.fulfill({ json: false }),
+  );
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByText("Access denied.").waitFor();
+  assert.equal(await page.getByText("Site settings").count(), 0);
   console.log("Security and sign-in UI checks passed");
 } finally {
   await b.close();

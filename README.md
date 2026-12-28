@@ -19,3 +19,9 @@ For a fresh Supabase project use supabase/migrations instead of schema.sql. The 
 ## Event collection
 
 Netlify routes /api/visit to the visit function. Generate a server-only STUDIO_WRITE_KEY and supply its SHA-256 digest in the visit migration for a new installation. Never publish the key. The public function only accepts a fixed event vocabulary. It stores a session UUID, source category, device class and approximate geography. Old events expire on the next write after 30 days. Admin reports show the most recent 1,000 events. Anonymous visitors have no direct table privileges. Run node security.test.mjs against a local production server on port 3251 for request validation and stubbed login tests.
+
+## Publishing content
+
+Sign in at the bookmarked studio address and select Site settings. The form edits public copy only. Review each change before publishing. A published revision archives its predecessor in owner-only history. Review restore loads a previous revision for review. A conflicting edit requires a reload. Page loads and window focus refresh public content. No build is required for these edits.
+
+Projects can be assigned to existing verified clients by email. The project owner can edit title and progress. Supabase row policies restrict client access. A verified authenticator requires an AAL2 session for studio permissions. Enroll from Two-step verification and keep a secure authenticator backup. No dashboard route should be treated as a secret. Never add admin links to public or client navigation.

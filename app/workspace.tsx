@@ -1,6 +1,7 @@
 "use client";
 import { Factor } from "./factor";
-import { createClient, type Session } from "@supabase/supabase-js";
+import { db, url, SiteEditor, useSite } from "./site";
+import { type Session } from "@supabase/supabase-js";
 import { useState, useEffect } from "react";
 import Analytics from "./analytics";
 import Brand from "./brand";
@@ -10,11 +11,9 @@ import {
   MessagesSquare,
   Inbox,
   ChartColumn,
+  Settings,
   LogOut,
 } from "lucide-react";
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
-  key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const db = url && key ? createClient(url, key) : null;
 type Project = { id: string; title: string; progress: number };
 type Data = {
   projects: Project[];
@@ -34,6 +33,7 @@ type Data = {
   leads: { email: string; brief: string; service: string; id: number }[];
 };
 export default function Workspace({ admin = false }: { admin?: boolean }) {
+  const site = useSite();
   const [session, set] = useState<Session | null>(null),
     [notice, msg] = useState(""),
     [busy, lock] = useState(false);
@@ -55,7 +55,7 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
         <Dashboard admin session={session} />
       </Factor>
     ) : (
-      <Dashboard session={session} admin={false} />
+      <Dashboard key={session.user.id} session={session} admin={false} />
     );
   const copy = {
     login: ["Sign in", "Use your account email and password."],
@@ -79,7 +79,7 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
         <small>
           <a href="/copyright.txt">© BhuiyanLab</a>
         </small>
-        <h2>{admin ? "Studio admin" : "Client portal"}</h2>
+        <h2>{admin ? "Studio admin" : site.portal}</h2>
         <p>{copy[1]}</p>
         {db && (
           <form
@@ -220,6 +220,7 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
   );
 }
 function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
+  const site = useSite();
   const [view, V] = useState(0),
     [data, D] = useState<Data>(),
     [error, E] = useState(""),
@@ -231,7 +232,8 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
     "Support",
     "Enquiries",
     "Analytics",
-  ].slice(0, admin ? 5 : 3);
+    "Site settings",
+  ].slice(0, admin ? 6 : 3);
   useEffect(() => {
     let active = true;
     async function refresh() {
@@ -242,7 +244,7 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
         throw Error(
           admin
             ? "This account has no studio access."
-            : "Use the studio dashboard for this account.",
+            : "This account is not a client account.",
         );
       const [projects, billing, tickets, leads] = await Promise.all([
         db
@@ -313,6 +315,18 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
       B(false);
     }
   }
+  if (!data)
+    return (
+      <main className="login">
+        <article>
+          <Brand />
+          <p role="status">{error || "Verifying access…"}</p>
+          <button onClick={() => db?.auth.signOut({ scope: "local" })}>
+            Sign out
+          </button>
+        </article>
+      </main>
+    );
   const title = (id: string) => data?.projects.find((p) => p.id === id)?.title;
   return (
     <div className="shell">
@@ -324,9 +338,14 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
         <label>{admin ? "Studio" : "Client"} workspace</label>
         <div>
           {tabs.map((t, i) => {
-            const Icon = [Layers, Receipt, MessagesSquare, Inbox, ChartColumn][
-              i
-            ];
+            const Icon = [
+              Layers,
+              Receipt,
+              MessagesSquare,
+              Inbox,
+              ChartColumn,
+              Settings,
+            ][i];
             return (
               <button
                 key={t}
@@ -351,11 +370,7 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
           <h2>{tabs[view]}</h2>
           <button onClick={reload}>Refresh</button>
         </div>
-        {error && (
-          <p role="alert">
-            {error} <a href={admin ? "/portal" : "/admin"}>Switch dashboard</a>
-          </p>
-        )}
+        {error && <p role="alert">{error}</p>}
         {!data && !error && <p>Loading…</p>}
         {data && (
           <article>
@@ -382,17 +397,95 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                 <button disabled={busy}>Create ticket</button>
               </form>
             )}
+            {view === 5 && admin && <SiteEditor />}
+            {!admin && view === 0 && <p>{site.welcome}</p>}
             {view === 4 && admin && db && (
               <Analytics client={db} key={version} />
             )}
             {view < 4 &&
               ![data.projects, data.billing, data.tickets, data.leads][view]
                 .length && <p>No {tabs[view].toLowerCase()} yet.</p>}
+            {admin && view === 0 && (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!db) return;
+                  const form = e.currentTarget,
+                    f = new FormData(form);
+                  B(true);
+                  const r = await db.rpc("create_project", {
+                    client_email: f.get("email"),
+                    project_title: f.get("title"),
+                  });
+                  B(false);
+                  if (r.error)
+                    return E("Use a verified client email and project title.");
+                  form.reset();
+                  reload();
+                }}
+              >
+                <h3>Assign a project</h3>
+                <input
+                  required
+                  type="email"
+                  name="email"
+                  placeholder="Verified client email"
+                />
+                <input
+                  required
+                  maxLength={180}
+                  name="title"
+                  placeholder="Project title"
+                />
+                <button disabled={busy}>Create project</button>
+              </form>
+            )}
             {view === 0 &&
               data.projects.map((p) => (
                 <section className="step" key={p.id}>
                   <h3>{p.title}</h3>
                   <progress value={p.progress} max="100" /> {p.progress}%
+                  {admin && (
+                    <form
+                      key={p.progress + p.title}
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        if (!db) return;
+                        const f = new FormData(e.currentTarget);
+                        B(true);
+                        const r = await db
+                          .from("client_projects")
+                          .update({
+                            title: String(f.get("title")).trim(),
+                            progress: Number(f.get("progress")),
+                          })
+                          .eq("id", p.id)
+                          .select("id")
+                          .single();
+                        B(false);
+                        if (r.error) return E("Project update failed.");
+                        reload();
+                      }}
+                    >
+                      <input
+                        name="title"
+                        aria-label="Project title"
+                        maxLength={180}
+                        required
+                        defaultValue={p.title}
+                      />
+                      <input
+                        name="progress"
+                        aria-label="Progress"
+                        type="number"
+                        min={0}
+                        max={100}
+                        required
+                        defaultValue={p.progress}
+                      />
+                      <button disabled={busy}>Save project</button>
+                    </form>
+                  )}
                 </section>
               ))}
             {view === 1 &&

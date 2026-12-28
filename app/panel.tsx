@@ -87,8 +87,8 @@ export default function Panel({ admin = false }: { admin?: boolean }) {
             </button>
           ))}
         </div>
-        <a href={admin ? "/demo/portal" : "/demo/admin"}>
-          {admin ? "Client" : "Admin"} demo <ArrowUpRight size={17} />
+        <a href={admin ? "/demo/portal" : "/portal"}>
+          {admin ? "Client demo" : "Client portal"} <ArrowUpRight size={17} />
         </a>
       </aside>
       <main className="dash">

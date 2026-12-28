@@ -1,3 +1,4 @@
+import { SiteProvider } from "./site";
 import Protection from "./protection";
 import Tracker from "./tracker";
 import "@fontsource-variable/manrope";
@@ -17,10 +18,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <Protection />
         <Tracker />
-        {children}
-        <div className="studioCredit">
-          Developed by <a href="https://bhuiyanlab.com">BhuiyanLab</a>
-        </div>
+        <SiteProvider>{children}</SiteProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { useSite } from "./site";
 import Brand from "./brand";
 import Art from "./art";
 import {
@@ -12,29 +13,15 @@ import {
   Menu,
 } from "lucide-react";
 import { useState, useRef } from "react";
-const work = [
-  [
-    Globe,
-    "Web development",
-    "Fast, accessible websites and portals built around your business.",
-  ],
-  [
-    Smartphone,
-    "Mobile apps",
-    "Android and iOS apps, from the first prototype to release.",
-  ],
-  [
-    Layers,
-    "Custom software",
-    "Inventory, reporting and internal tools that fit your workflow.",
-  ],
-  [
-    ShoppingBag,
-    "Managed commerce",
-    "A branded storefront with hosting, updates and support.",
-  ],
-] as const;
 export default function Home() {
+  const c = useSite();
+  const work = [
+    [Globe, "Web development", c.web],
+    [Smartphone, "Mobile apps", c.mobile],
+    [Layers, "Custom software", c.custom],
+    [ShoppingBag, "Managed commerce", c.commerce],
+  ] as const;
+
   const [status, setStatus] = useState("");
   const ref = useRef<HTMLDialogElement>(null),
     [type, T] = useState<string>("Web development"),
@@ -67,7 +54,7 @@ export default function Home() {
             </a>
           </nav>
           <button onClick={() => quote(work[0][1])}>
-            Start a project <ArrowUpRight />
+            {c.cta} <ArrowUpRight />
           </button>
           <button
             className="burger"
@@ -83,22 +70,25 @@ export default function Home() {
           <section className="wrap hero">
             <div>
               <small>
-                <i /> Available for new projects
+                <i /> {c.availability}
               </small>
               <h1>
-                Software for
+                {c.headline === "Software for your next" ? (
+                  <>
+                    Software for
+                    <br />
+                    your next
+                  </>
+                ) : (
+                  c.headline
+                )}
                 <br />
-                your next
-                <br />
-                <em>big move.</em>
+                <em>{c.accent}</em>
               </h1>
-              <p>
-                We build custom websites, mobile apps and business software, and
-                keep your online store running.
-              </p>
+              <p>{c.intro}</p>
               <div className="actions">
                 <button onClick={() => quote(work[0][1])}>
-                  Start a project <ArrowUpRight />
+                  {c.cta} <ArrowUpRight />
                 </button>
                 <a href="#services">
                   Explore services <ArrowRight size={18} />
@@ -124,12 +114,8 @@ export default function Home() {
         </section>
         <section className="wrap dark" id="commerce">
           <label>02 / Managed software</label>
-          <h2>Bhuiyan Commerce</h2>
-          <p>
-            Run your own store on a subscription. Manage products, orders and
-            customers from one dashboard. We handle the server, backups and
-            updates.
-          </p>
+          <h2>{c.product}</h2>
+          <p>{c.offer}</p>
           <button onClick={() => quote(work[3][1])}>
             Request a demo <ArrowUpRight />
           </button>
@@ -137,11 +123,7 @@ export default function Home() {
         <section id="process" className="wrap block">
           <label>03 / Our process</label>
           <h2>From brief to launch</h2>
-          {[
-            "Define the scope, budget and timeline",
-            "Review a working prototype",
-            "Launch, monitor and maintain",
-          ].map((s, i) => (
+          {[c.steps1, c.steps2, c.steps3].map((s, i) => (
             <h3 className="step" key={s}>
               0{i + 1}　{s}
             </h3>
@@ -150,9 +132,8 @@ export default function Home() {
       </main>
       <footer className="wrap row">
         <Brand />
-        <a href="mailto:support@bhuiyanlab.com">support@bhuiyanlab.com</a>
-        <a href="/admin">Studio login ↗</a>
-        <a href="/copyright.txt">© BhuiyanLab · All rights reserved</a>
+        <a href={"mailto:" + c.email}>{c.email}</a>
+        <a href="/copyright.txt">© {c.company} · All rights reserved</a>
         <small>
           We measure visits, general location and clicks for 30 days. Enable Do
           Not Track to opt out.
@@ -181,7 +162,9 @@ export default function Home() {
               setStatus("Please use email instead.");
             }
             B(
-              "mailto:support@bhuiyanlab.com?subject=" +
+              "mailto:" +
+                c.email +
+                "?subject=" +
                 encodeURIComponent(type + " enquiry") +
                 "&body=" +
                 encodeURIComponent(f.get("brief") + "\n" + f.get("email")),
@@ -196,7 +179,7 @@ export default function Home() {
           >
             <X />
           </button>
-          <h2>Start a project</h2>
+          <h2>{c.cta}</h2>
           <select
             aria-label="Service"
             value={type}
@@ -236,7 +219,7 @@ export default function Home() {
               <ArrowRight />
             </button>
           )}
-          <p>Contact us at support@bhuiyanlab.com.</p>
+          <p>Contact us at {c.email}.</p>
         </form>
       </dialog>
     </>

@@ -7,12 +7,14 @@ const b = await chromium.launch({
 try {
   const p = await b.newPage();
   p.setDefaultTimeout(30000);
-  await p.route("**/api/visit",r=>r.fulfill({status:204}));
+  await p.route("**/api/visit", (r) => r.fulfill({ status: 204 }));
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   for (const route of ["/admin", "/portal"]) {
     await p.goto((process.env.URL || "http://localhost:3100") + route);
     await p.getByText("Explore the demo", { exact: false }).waitFor();
+    if (route === "/portal")
+      assert.equal(await p.locator('a[href*="admin"]').count(), 0);
     assert.equal(await p.getByText("Atlas Studio").count(), 0);
   }
   for (const width of [1366, 390]) {
@@ -21,6 +23,8 @@ try {
       await p.goto((process.env.URL || "http://localhost:3100") + route, {
         waitUntil: "networkidle",
       });
+      if (route !== "/demo/admin")
+        assert.equal(await p.locator('a[href*="admin"]').count(), 0);
       await p.screenshot({
         path: "/tmp/" + width + (route.split("/").pop() || "home") + ".png",
         fullPage: true,
