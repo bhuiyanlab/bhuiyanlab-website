@@ -495,7 +495,8 @@ progress {
   .brand {
     font-size: 20px;
   }
-  .brand svg {
+  .brand img {
+    height: auto;
     width: 29px;
   }
   .row {
