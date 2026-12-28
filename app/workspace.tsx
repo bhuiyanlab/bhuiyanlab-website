@@ -1,6 +1,6 @@
 "use client";
 import { Factor } from "./factor";
-import { db, url, SiteEditor, useSite } from "./site";
+import { db, url, SiteEditor, useSite, BusinessContact } from "./site";
 import { type Session } from "@supabase/supabase-js";
 import { useState, useEffect } from "react";
 import Analytics from "./analytics";
@@ -413,7 +413,12 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
               />
             )}
             {view === 5 && admin && <SiteEditor />}
-            {!admin && view === 0 && <p>{site.welcome}</p>}
+            {!admin && view === 0 && (
+              <>
+                <p>{site.welcome}</p>
+                <BusinessContact info={site} />
+              </>
+            )}
             {view === 4 && admin && db && (
               <Analytics client={db} key={version} />
             )}

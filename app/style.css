@@ -849,3 +849,17 @@ button:disabled {
 .pay a:not(.btn) {
   color: #2543bf;
 }
+
+.businessContact {
+  display: grid;
+  gap: .55rem;
+  min-width: 0;
+  max-width: min(100%, 34ch);
+  font-style: normal;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.businessContact a {color: #234ccc; text-decoration: underline; text-underline-offset: .2em;}
+.businessContact a:hover {color: #15246e;}
+.businessContact:not(footer *) {padding: 1rem; border-radius: 1rem; background: #f0f5ff; margin-block: 1rem;}

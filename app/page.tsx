@@ -1,5 +1,5 @@
 "use client";
-import { useSite } from "./site";
+import { useSite, BusinessContact } from "./site";
 import { Catalogue } from "./orders";
 import Brand from "./brand";
 import Art from "./art";
@@ -141,7 +141,7 @@ export default function Home() {
       </main>
       <footer className="wrap row">
         <Brand />
-        <a href={"mailto:" + c.email}>{c.email}</a>
+        <BusinessContact info={c} />
         <a href="/copyright.txt">© {c.company} · All rights reserved</a>
         <small>
           We measure visits, general location and clicks for 30 days. Enable Do

@@ -142,7 +142,13 @@ try {
   );
   await click("Site settings");
   await page.getByLabel("Support email").fill("contact@example.org");
+  await page.getByLabel("Office phone").fill("+8801712345678");
+  await page.getByLabel("WhatsApp").fill("+8801712345678");
+  await page.getByLabel("Office address").fill("Dhaka & Co");
   await click("Preview changes");
+  await page.locator('a[href="tel:+8801712345678"]').waitFor();
+  await page.locator('a[href="https://wa.me/8801712345678"]').waitFor();
+  await page.locator('a[href$="Dhaka%20%26%20Co"]').waitFor();
   await page
     .getByText("contact@example.org", { exact: false })
     .first()

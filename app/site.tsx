@@ -8,6 +8,10 @@ const defaults = {
   company: "BhuiyanLab",
   credit: "BhuiyanLab",
   email: "support@bhuiyanlab.com",
+  phone: "",
+  whatsapp: "",
+  address: "",
+  hours: "",
   availability: "Available for new projects",
   headline: "Software for your next",
   accent: "big move.",
@@ -66,7 +70,16 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   );
 }
 const groups = [
-  ["Identity & contact", "company", "credit", "email"],
+  [
+    "Identity & contact",
+    "company",
+    "credit",
+    "email",
+    "phone",
+    "whatsapp",
+    "address",
+    "hours",
+  ],
   ["Homepage", "availability", "headline", "accent", "intro", "cta"],
   ["Service descriptions", "web", "mobile", "custom", "commerce"],
   ["Managed software", "product", "offer"],
@@ -77,6 +90,10 @@ const labels = [
   "Company name",
   "Developer credit",
   "Support email",
+  "Office phone",
+  "WhatsApp",
+  "Office address",
+  "Business hours & time zone",
   "Availability",
   "Headline",
   "Highlighted text",
@@ -146,7 +163,8 @@ export function SiteEditor() {
       </div>
       <p>
         Only publish public information. Changing the support address does not
-        create a mailbox.
+        create a mailbox. Phone, WhatsApp, address and hours are optional.
+        Include the country code without spaces. Clear a field to hide it.
       </p>
       {!preview ? (
         <form
@@ -163,8 +181,11 @@ export function SiteEditor() {
                 const key = k as Key;
                 const props = {
                   value: draft[key],
-                  required: true,
+                  required: !["phone", "whatsapp", "address", "hours"].includes(
+                    key,
+                  ),
                   maxLength: [
+                    "address",
                     "intro",
                     "offer",
                     "welcome",
@@ -190,7 +211,28 @@ export function SiteEditor() {
                       <textarea {...props} />
                     ) : (
                       <input
-                        type={key === "email" ? "email" : "text"}
+                        placeholder={
+                          ["phone", "whatsapp"].includes(key)
+                            ? "+8801712345678"
+                            : undefined
+                        }
+                        pattern={
+                          ["phone", "whatsapp"].includes(key)
+                            ? "[+][1-9][0-9]{6,14}"
+                            : undefined
+                        }
+                        title={
+                          ["phone", "whatsapp"].includes(key)
+                            ? "Enter + and country code followed by digits without spaces"
+                            : undefined
+                        }
+                        type={
+                          ["phone", "whatsapp"].includes(key)
+                            ? "tel"
+                            : key === "email"
+                              ? "email"
+                              : "text"
+                        }
                         {...props}
                       />
                     )}
@@ -209,6 +251,7 @@ export function SiteEditor() {
           </h2>
           <p>{draft.intro}</p>
           <strong>{draft.cta}</strong>
+          <BusinessContact info={draft} />
           <h3>Review changes</h3>
           {(Object.keys(defaults) as Key[])
             .filter((k) => draft[k] !== content[k])
@@ -216,7 +259,7 @@ export function SiteEditor() {
               <p key={k}>
                 <b>{labels[Object.keys(defaults).indexOf(k)]}</b>
                 <br />
-                {draft[k]}
+                {draft[k] || "Removed"}
               </p>
             ))}
           <button disabled={busy} onClick={() => P(false)}>
@@ -259,5 +302,38 @@ export function SiteEditor() {
         </div>
       ))}
     </div>
+  );
+}
+
+export function BusinessContact({ info }: { info: Settings }) {
+  const { email, phone, whatsapp, address, hours, company } = info;
+  return (
+    <address className="businessContact" aria-label="Contact details">
+      <strong>{company}</strong>
+      <a href={"mailto:" + email}>{email}</a>
+      {phone && <a href={"tel:" + phone}>Call {phone}</a>}
+      {whatsapp && (
+        <a
+          href={"https://wa.me/" + whatsapp.slice(1)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          WhatsApp ↗
+        </a>
+      )}
+      {address && (
+        <a
+          href={
+            "https://www.google.com/maps/search/?api=1&query=" +
+            encodeURIComponent(address)
+          }
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {address} ↗
+        </a>
+      )}
+      {hours && <span>{hours}</span>}
+    </address>
   );
 }
