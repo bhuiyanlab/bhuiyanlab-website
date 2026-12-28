@@ -163,7 +163,9 @@ try {
     r.fulfill({ json: false }),
   );
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByText("Access denied.").waitFor();
+  await page
+    .getByText(/Access denied\.|This account has no studio access\./)
+    .waitFor();
   assert.equal(await page.getByText("Site settings").count(), 0);
   console.log("Security and sign-in UI checks passed");
 } finally {

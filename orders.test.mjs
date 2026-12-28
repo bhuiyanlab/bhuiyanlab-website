@@ -67,7 +67,9 @@ try {
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     await click("Order now");
-    await p.getByLabel("Contact details").fill("Test customer");
+    await p
+      .getByRole("textbox", { name: "Contact details" })
+      .fill("Test customer");
     await p.getByLabel("Order email").fill("buyer@example.org");
     await p.getByLabel("Requirements").fill("Website for a business");
     await click("Place order");
