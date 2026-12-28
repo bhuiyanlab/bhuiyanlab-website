@@ -589,3 +589,24 @@ progress {
     font-size: 13px;
   }
 }
+.login {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #eff4ff, #d6e3ff);
+  padding: 20px;
+}
+.login article {
+  width: min(430px, 100%);
+  padding: 36px;
+}
+.login h2 {
+  margin-top: 40px;
+  font-size: 36px;
+}
+.login a:last-child {
+  color: var(--blue);
+}
+button:disabled {
+  opacity: 0.55;
+}

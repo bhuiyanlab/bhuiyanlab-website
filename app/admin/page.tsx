@@ -1,4 +1,4 @@
-import Panel from "../panel";
+import Panel from "../workspace";
 export default function Admin() {
   return <Panel admin />;
 }

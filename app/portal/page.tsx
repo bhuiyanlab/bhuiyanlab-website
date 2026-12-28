@@ -1,4 +1,4 @@
-import Panel from "../panel";
+import Panel from "../workspace";
 export default function Portal() {
   return <Panel />;
 }

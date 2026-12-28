@@ -9,14 +9,19 @@ try {
   p.setDefaultTimeout(12000);
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
+  for (const route of ["/admin", "/portal"]) {
+    await p.goto((process.env.URL || "http://localhost:3100") + route);
+    await p.getByText("Explore the demo", { exact: false }).waitFor();
+    assert.equal(await p.getByText("Atlas Studio").count(), 0);
+  }
   for (const width of [1366, 390]) {
     await p.setViewportSize({ width, height: 900 });
-    for (const route of ["/", "/portal", "/admin"]) {
+    for (const route of ["/", "/demo/portal", "/demo/admin"]) {
       await p.goto((process.env.URL || "http://localhost:3100") + route, {
         waitUntil: "networkidle",
       });
       await p.screenshot({
-        path: "/tmp/" + width + (route.slice(1) || "home") + ".png",
+        path: "/tmp/" + width + (route.split("/").pop() || "home") + ".png",
         fullPage: true,
       });
       assert(
@@ -31,7 +36,7 @@ try {
         await p.fill("textarea", "Store");
         await click("Prepare enquiry");
         await p.getByText("Open email draft").waitFor();
-      } else if (route === "/portal") {
+      } else if (route === "/demo/portal") {
         await click("Billing");
         await p.locator("summary").first().click();
         await p.getByText("Download sample invoice").first().waitFor();

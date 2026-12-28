@@ -151,7 +151,7 @@ export default function Home() {
       <footer className="wrap row">
         <Brand />
         <a href="mailto:bhuiyanlab@gmail.com">bhuiyanlab@gmail.com</a>
-        <a href="/admin">Admin demo ↗</a>
+        <a href="/admin">Studio login ↗</a>
       </footer>
       <dialog ref={ref}>
         <form
