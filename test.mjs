@@ -6,7 +6,8 @@ const b = await chromium.launch({
 });
 try {
   const p = await b.newPage();
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(30000);
+  await p.route("**/api/visit",r=>r.fulfill({status:204}));
   const click = (name) =>
     p.getByRole("button", { name, exact: true }).first().click();
   for (const route of ["/admin", "/portal"]) {

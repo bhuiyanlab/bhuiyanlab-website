@@ -5,7 +5,7 @@ Use npm run build and npm start for production. The browser smoke test uses Chro
 
 - / shows services and builds a mail draft by default.
 - /demo/portal and /demo/admin contain fictional data and browser-only tickets.
-- /portal and /admin use Supabase email links. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY before building. Allow the exact /portal and /admin callback URLs in Supabase Auth. Set up SMTP before inviting clients. Only the verified studio email in the migration receives owner access. Assign projects to auth.users IDs via a trusted operator.
+- /portal and /admin use Supabase email and password. For initial setup, copy an unused Reset Password link into the recovery form. Enable authenticator verification from the admin security bar. Configure NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY before building. Allow the exact /portal and /admin callback URLs in Supabase Auth. Set up SMTP before inviting clients. Only the verified studio email in the migration receives owner access. Assign projects to auth.users IDs via a trusted operator.
 - /api/enquiries is an optional NestJS/Fastify POST handler. It is disabled by default.
 
 ## Netlify Free
@@ -15,3 +15,7 @@ Import bhuiyanlab/bhuiyanlab-website on main. The framework adapter is auto-dete
 Verify the generated site before attaching bhuiyanlab.com and www via external DNS. Preserve existing MX and TXT records. Verify HTTPS and configure Supabase Auth redirects for the canonical host and both portal paths. Test email delivery before onboarding clients.
 
 For a fresh Supabase project use supabase/migrations instead of schema.sql. The public form uses email drafts by default. Only enable database submissions after adding rate limiting and a dedicated pooled TLS connection with insert-only privileges. Set DATABASE_URL and ENABLE_ENQUIRIES=true in the functions environment and NEXT_PUBLIC_INBOX=on at build time. Monitor the monthly credits including production deploys and traffic.
+
+## Event collection
+
+Netlify routes /api/visit to the visit function. Generate a server-only STUDIO_WRITE_KEY and supply its SHA-256 digest in the visit migration for a new installation. Never publish the key. The public function only accepts a fixed event vocabulary. It stores a session UUID, source category, device class and approximate geography. Old events expire on the next write after 30 days. Admin reports show the most recent 1,000 events. Anonymous visitors have no direct table privileges. Run node security.test.mjs against a local production server on port 3251 for request validation and stubbed login tests.

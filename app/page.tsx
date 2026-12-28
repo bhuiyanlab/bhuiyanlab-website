@@ -152,6 +152,11 @@ export default function Home() {
         <Brand />
         <a href="mailto:bhuiyanlab@gmail.com">bhuiyanlab@gmail.com</a>
         <a href="/admin">Studio login ↗</a>
+        <a href="/copyright.txt">© BhuiyanLab · All rights reserved</a>
+        <small>
+          We measure visits, general location and clicks for 30 days. Enable Do
+          Not Track to opt out.
+        </small>
       </footer>
       <dialog ref={ref}>
         <form

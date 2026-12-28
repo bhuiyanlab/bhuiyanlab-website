@@ -1,8 +1,17 @@
 "use client";
+import { Factor } from "./factor";
 import { createClient, type Session } from "@supabase/supabase-js";
 import { useState, useEffect } from "react";
+import Analytics from "./analytics";
 import Brand from "./brand";
-import { Layers, Receipt, MessagesSquare, Inbox, LogOut } from "lucide-react";
+import {
+  Layers,
+  Receipt,
+  MessagesSquare,
+  Inbox,
+  ChartColumn,
+  LogOut,
+} from "lucide-react";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL,
   key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db = url && key ? createClient(url, key) : null;
@@ -28,64 +37,183 @@ export default function Workspace({ admin = false }: { admin?: boolean }) {
   const [session, set] = useState<Session | null>(null),
     [notice, msg] = useState(""),
     [busy, lock] = useState(false);
+  const [mode, modeTo] = useState<"login" | "request" | "verify" | "set">(
+    "login",
+  );
+  const [address, addressTo] = useState("");
   useEffect(() => {
-    const sub = db?.auth.onAuthStateChange((_, s) => {
+    const sub = db?.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") modeTo("set");
+      if (event === "SIGNED_OUT") modeTo("login");
       set(s);
-      msg("");
     });
     return () => sub?.data.subscription.unsubscribe();
   }, []);
-  if (session && db)
-    return <Dashboard key={session.user.id} admin={admin} session={session} />;
+  if (session && db && mode === "login")
+    return admin ? (
+      <Factor client={db} key={session.user.id}>
+        <Dashboard admin session={session} />
+      </Factor>
+    ) : (
+      <Dashboard session={session} admin={false} />
+    );
+  const copy = {
+    login: ["Sign in", "Use your account email and password."],
+    request: [
+      "Send setup email",
+      "First visit or forgot your password? Request a secure password reset.",
+    ],
+    verify: [
+      "Verify link",
+      "Right-click Reset Password in the email and copy its link without opening it. Paste it below on this device. Never share this link.",
+    ],
+    set: [
+      "Save password",
+      "Choose a unique password with at least 12 characters.",
+    ],
+  }[mode];
   return (
     <main className="login">
       <article>
         <Brand />
+        <small>
+          <a href="/copyright.txt">© BhuiyanLab</a>
+        </small>
         <h2>{admin ? "Studio admin" : "Client portal"}</h2>
-        <p>Get a secure sign-in link in your inbox.</p>
-        {db ? (
+        <p>{copy[1]}</p>
+        {db && (
           <form
+            key={mode}
             onSubmit={async (e) => {
               e.preventDefault();
-              if (!db) return;
+              if (!db || busy) return;
+              const form = e.currentTarget,
+                f = new FormData(form),
+                password = String(f.get("password") || "");
               lock(true);
+              msg("");
               try {
-                const email = String(
-                  new FormData(e.currentTarget).get("email"),
-                ).trim();
-                const { error } = await db.auth.signInWithOtp({
-                  email,
-                  options: {
-                    emailRedirectTo: location.origin + location.pathname,
-                  },
-                });
-                msg(
-                  error
-                    ? "Unable to send link. Please try again later."
-                    : "Check your inbox and open the link on this device.",
-                );
+                if (mode === "login") {
+                  const { error } = await db.auth.signInWithPassword({
+                    email: address.trim(),
+                    password,
+                  });
+                  if (error)
+                    msg(
+                      "Sign-in failed. Check your details or reset your password.",
+                    );
+                } else if (mode === "request") {
+                  const { error } = await db.auth.resetPasswordForEmail(
+                    address.trim(),
+                    {
+                      redirectTo:
+                        "https://bhuiyanlab.com/" +
+                        (admin ? "admin" : "portal"),
+                    },
+                  );
+                  if (error)
+                    msg("Could not send email. Wait a minute and try again.");
+                  else modeTo("verify");
+                } else if (mode === "verify") {
+                  const link = new URL(String(f.get("link")).trim());
+                  const token = link.searchParams.get("token");
+                  if (
+                    link.origin !== new URL(url!).origin ||
+                    link.pathname !== "/auth/v1/verify" ||
+                    link.searchParams.get("type") !== "recovery" ||
+                    !token
+                  )
+                    throw Error();
+                  form.reset();
+                  const { error } = await db.auth.verifyOtp({
+                    type: "recovery",
+                    token_hash: token,
+                  });
+                  if (error) throw error;
+                  modeTo("set");
+                } else {
+                  if (password !== f.get("repeat"))
+                    return msg("Passwords do not match.");
+                  const { error } = await db.auth.updateUser({ password });
+                  if (error)
+                    return msg(
+                      "Choose a different password or request a fresh link.",
+                    );
+                  await db.auth.signOut({ scope: "local" });
+                  set(null);
+                  modeTo("login");
+                  msg("Password saved. Sign in with your new password.");
+                }
               } catch {
-                msg("Connection failed. Please retry.");
+                msg(
+                  mode === "verify"
+                    ? "Invalid or expired link. Request a new email and copy the unused link."
+                    : "Connection failed. Try again.",
+                );
               } finally {
                 lock(false);
               }
             }}
           >
-            <input
-              name="email"
-              type="email"
-              aria-label="Email"
-              required
-              placeholder="Email address"
-              readOnly={admin}
-              defaultValue={admin ? "bhuiyanlab@gmail.com" : ""}
-            />
-            <button disabled={busy}>Email sign-in link</button>
+            {(mode === "login" || mode === "request") && (
+              <input
+                required
+                type="email"
+                autoComplete="username"
+                aria-label="Email"
+                placeholder="Email address"
+                value={address}
+                onChange={(e) => addressTo(e.target.value)}
+              />
+            )}
+            {mode === "verify" && (
+              <input
+                required
+                name="link"
+                type="password"
+                autoComplete="off"
+                aria-label="Recovery link"
+                placeholder="Paste recovery link"
+              />
+            )}
+            {(mode === "login" || mode === "set") && (
+              <input
+                name="password"
+                type="password"
+                required
+                minLength={mode === "set" ? 12 : 1}
+                autoComplete={
+                  mode === "set" ? "new-password" : "current-password"
+                }
+                aria-label="Password"
+                placeholder="Password"
+              />
+            )}
+            {mode === "set" && (
+              <input
+                name="repeat"
+                required
+                type="password"
+                autoComplete="new-password"
+                aria-label="Confirm password"
+                placeholder="Confirm password"
+              />
+            )}
+            <button disabled={busy}>{busy ? "Please wait…" : copy[0]}</button>
           </form>
-        ) : (
-          <p>Sign-in is not configured.</p>
         )}
         <p role="status">{notice}</p>
+        <button
+          disabled={busy}
+          className="secondaryLogin"
+          onClick={async () => {
+            if (session) await db?.auth.signOut({ scope: "local" });
+            modeTo(mode === "login" ? "request" : "login");
+            msg("");
+          }}
+        >
+          {mode === "login" ? "Set or reset password" : "Back to sign in"}
+        </button>
         <a href={admin ? "/demo/admin" : "/demo/portal"}>Explore the demo ↗</a>
       </article>
     </main>
@@ -97,10 +225,13 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
     [error, E] = useState(""),
     [version, R] = useState(0),
     [busy, B] = useState(false);
-  const tabs = ["Projects", "Invoices", "Support", "Enquiries"].slice(
-    0,
-    admin ? 4 : 3,
-  );
+  const tabs = [
+    "Projects",
+    "Invoices",
+    "Support",
+    "Enquiries",
+    "Analytics",
+  ].slice(0, admin ? 5 : 3);
   useEffect(() => {
     let active = true;
     async function refresh() {
@@ -169,12 +300,10 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
             .eq("id", id)
             .select("id")
             .single()
-        : await db
-            .from("support_tickets")
-            .insert({
-              project_id: f.get("project"),
-              title: String(f.get("title")).trim(),
-            });
+        : await db.from("support_tickets").insert({
+            project_id: f.get("project"),
+            title: String(f.get("title")).trim(),
+          });
       if (r.error) throw r.error;
       form?.reset();
       reload();
@@ -189,10 +318,15 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
     <div className="shell">
       <aside>
         <Brand />
+        <small>
+          <a href="/copyright.txt">© BhuiyanLab</a>
+        </small>
         <label>{admin ? "Studio" : "Client"} workspace</label>
         <div>
           {tabs.map((t, i) => {
-            const Icon = [Layers, Receipt, MessagesSquare, Inbox][i];
+            const Icon = [Layers, Receipt, MessagesSquare, Inbox, ChartColumn][
+              i
+            ];
             return (
               <button
                 key={t}
@@ -248,8 +382,12 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                 <button disabled={busy}>Create ticket</button>
               </form>
             )}
-            {![data.projects, data.billing, data.tickets, data.leads][view]
-              .length && <p>No {tabs[view].toLowerCase()} yet.</p>}
+            {view === 4 && admin && db && (
+              <Analytics client={db} key={version} />
+            )}
+            {view < 4 &&
+              ![data.projects, data.billing, data.tickets, data.leads][view]
+                .length && <p>No {tabs[view].toLowerCase()} yet.</p>}
             {view === 0 &&
               data.projects.map((p) => (
                 <section className="step" key={p.id}>
