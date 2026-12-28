@@ -25,3 +25,9 @@ Netlify routes /api/visit to the visit function. Generate a server-only STUDIO_W
 Sign in at the bookmarked studio address and select Site settings. The form edits public copy only. Review each change before publishing. A published revision archives its predecessor in owner-only history. Review restore loads a previous revision for review. A conflicting edit requires a reload. Page loads and window focus refresh public content. No build is required for these edits.
 
 Projects can be assigned to existing verified clients by email. The project owner can edit title and progress. Supabase row policies restrict client access. A verified authenticator requires an AAL2 session for studio permissions. Enroll from Two-step verification and keep a secure authenticator backup. No dashboard route should be treated as a secret. Never add admin links to public or client navigation.
+
+## Orders
+
+Manage services & packages from Orders. Prices are whole Bangladeshi taka. Blank prices request a quote. Only publish reusable merchant checkout links for fixed-price items. For custom work, quote a request with its dedicated payment link. A customer-submitted transaction ID does not change the paid status. Reconcile merchant, order, amount and transaction ID independently before confirming. Assign each verified transaction only once. Cancellation does not refund or invalidate external checkout links. Review existing payment links before cancellation.
+
+Guest orders appear in the portal of the verified email owner. Verify the buyer before delivery. Release instructions or a recipient-restricted URL to their client portal. Do not paste credentials into delivery fields. Guest contact details are unverified. Customer email actions open a draft, not automatic notifications. There is no recurring charge or gateway webhook. Run orders.test.mjs with URL set to the deployment for mocked checkout tests.

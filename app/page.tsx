@@ -1,5 +1,6 @@
 "use client";
 import { useSite } from "./site";
+import { Catalogue } from "./orders";
 import Brand from "./brand";
 import Art from "./art";
 import {
@@ -45,6 +46,9 @@ export default function Home() {
             </a>
             <a href="#commerce" onClick={() => O(false)}>
               Products
+            </a>
+            <a href="#orders" onClick={() => O(false)}>
+              Order
             </a>
             <a href="#process" onClick={() => O(false)}>
               Our process
@@ -119,6 +123,11 @@ export default function Home() {
           <button onClick={() => quote(work[3][1])}>
             Request a demo <ArrowUpRight />
           </button>
+        </section>
+        <section id="orders" className="wrap block">
+          <label>Order online</label>
+          <h2>Choose a service or package</h2>
+          <Catalogue />
         </section>
         <section id="process" className="wrap block">
           <label>03 / Our process</label>

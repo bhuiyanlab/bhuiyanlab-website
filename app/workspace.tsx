@@ -4,6 +4,7 @@ import { db, url, SiteEditor, useSite } from "./site";
 import { type Session } from "@supabase/supabase-js";
 import { useState, useEffect } from "react";
 import Analytics from "./analytics";
+import { Orders } from "./orders";
 import Brand from "./brand";
 import {
   Layers,
@@ -12,6 +13,7 @@ import {
   Inbox,
   ChartColumn,
   Settings,
+  ShoppingBag,
   LogOut,
 } from "lucide-react";
 type Project = { id: string; title: string; progress: number };
@@ -233,7 +235,10 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
     "Enquiries",
     "Analytics",
     "Site settings",
-  ].slice(0, admin ? 6 : 3);
+  ];
+  if (!admin) tabs.splice(3);
+  tabs.push("Orders");
+  const orderView = admin ? 6 : 3;
   useEffect(() => {
     let active = true;
     async function refresh() {
@@ -338,14 +343,17 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
         <label>{admin ? "Studio" : "Client"} workspace</label>
         <div>
           {tabs.map((t, i) => {
-            const Icon = [
-              Layers,
-              Receipt,
-              MessagesSquare,
-              Inbox,
-              ChartColumn,
-              Settings,
-            ][i];
+            const Icon =
+              t === "Orders"
+                ? ShoppingBag
+                : [
+                    Layers,
+                    Receipt,
+                    MessagesSquare,
+                    Inbox,
+                    ChartColumn,
+                    Settings,
+                  ][i];
             return (
               <button
                 key={t}
@@ -397,12 +405,20 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                 <button disabled={busy}>Create ticket</button>
               </form>
             )}
+            {view === orderView && (
+              <Orders
+                admin={admin}
+                email={session.user.email || ""}
+                key={version}
+              />
+            )}
             {view === 5 && admin && <SiteEditor />}
             {!admin && view === 0 && <p>{site.welcome}</p>}
             {view === 4 && admin && db && (
               <Analytics client={db} key={version} />
             )}
-            {view < 4 &&
+            {view !== orderView &&
+              view < 4 &&
               ![data.projects, data.billing, data.tickets, data.leads][view]
                 .length && <p>No {tabs[view].toLowerCase()} yet.</p>}
             {admin && view === 0 && (
@@ -515,7 +531,8 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                   )}
                 </section>
               ))}
-            {view === 3 &&
+            {admin &&
+              view === 3 &&
               data.leads.map((l) => (
                 <section className="step" key={l.id}>
                   <h3>{l.service}</h3>

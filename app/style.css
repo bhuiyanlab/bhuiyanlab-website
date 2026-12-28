@@ -761,3 +761,91 @@ button:disabled {
 .brand {
   overflow-wrap: anywhere;
 }
+.offerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+.offerGrid article {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 22px;
+  border: 1px solid var(--line);
+  background: #f6f8ff;
+  align-items: start;
+}
+.offerGrid article h3 {
+  margin: 20px 0 0;
+  font-size: 20px;
+  line-height: 1.35;
+}
+.offerGrid article strong {
+  margin: auto 0 14px;
+  color: #2647cf;
+}
+.catalogue dialog {
+  width: min(94vw, 520px);
+  max-height: 88svh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.catalogue dialog h2 {
+  padding-right: 34px;
+  font-size: 26px;
+}
+.sales details {
+  display: block;
+  padding: 17px 0;
+}
+.sales summary {
+  display: flex;
+  cursor: pointer;
+  gap: 15px;
+  font-weight: 750;
+}
+.sales summary:after {
+  content: "+";
+  margin-left: auto;
+}
+.sales details[open] > summary:after {
+  content: "−";
+}
+.sales form {
+  padding-top: 18px;
+}
+.sales .row,
+.saleCard .row {
+  flex-wrap: wrap;
+}
+.saleCard {
+  overflow-wrap: anywhere;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.saleCard .row b {
+  background: #eef3ff;
+  color: #2543bf;
+  border-radius: 24px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.saleCard .cancelSale {
+  background: #fff1ef;
+  color: #9c2820;
+  margin-right: 15px;
+}
+.delivery,
+.pay {
+  padding: 18px;
+  background: #eef7fb;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  white-space: pre-wrap;
+}
+.sales a:not(.btn),
+.pay a:not(.btn) {
+  color: #2543bf;
+}
