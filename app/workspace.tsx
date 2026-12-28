@@ -1,4 +1,5 @@
 "use client";
+import { useOperations, overdue } from "./operations";
 import { Factor } from "./factor";
 import { db, url, SiteEditor, useSite, BusinessContact } from "./site";
 import { type Session } from "@supabase/supabase-js";
@@ -32,7 +33,15 @@ type Data = {
     title: string;
     resolved_at: string | null;
   }[];
-  leads: { email: string; brief: string; service: string; id: number }[];
+  leads: {
+    stage: string;
+    notes: string | null;
+    follow_up: string | null;
+    email: string;
+    brief: string;
+    service: string;
+    id: number;
+  }[];
 };
 export default function Workspace({ admin = false }: { admin?: boolean }) {
   const site = useSite();
@@ -228,6 +237,38 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
     [error, E] = useState(""),
     [version, R] = useState(0),
     [busy, B] = useState(false);
+  const ops = useOperations(admin, version);
+  async function save(
+    table: string,
+    values: Record<string, unknown>,
+    form?: HTMLFormElement,
+    match?: Record<string, unknown>,
+  ) {
+    if (!db || ops.busy) return;
+    ops.B(true);
+    ops.S("Saving…");
+    try {
+      const q = db.from(table);
+      const result = await (
+        match ? q.update(values).match(match) : q.insert(values)
+      )
+        .select()
+        .single();
+      if (result.error) {
+        ops.S(
+          result.error.code === "23505"
+            ? "This reference is already in use."
+            : "Could not save. Check the values and refresh.",
+        );
+        return;
+      }
+      form?.reset();
+      ops.S("Saved");
+      reload();
+    } finally {
+      ops.B(false);
+    }
+  }
   const tabs = [
     "Projects",
     "Invoices",
@@ -267,7 +308,7 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
         admin
           ? db
               .from("website_enquiries")
-              .select("id,email,service,brief")
+              .select("id,email,service,brief,stage,notes,follow_up")
               .order("created_at", { ascending: false })
           : Promise.resolve({ data: [], error: null }),
       ]);
@@ -382,6 +423,104 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
         {!data && !error && <p>Loading…</p>}
         {data && (
           <article>
+            <p role="status">{ops.status}</p>
+            {view === 0 && (
+              <>
+                <div className="summaryGrid">
+                  <div>
+                    Projects<strong>{data.projects.length}</strong>
+                  </div>
+                  <div>
+                    Overdue work
+                    <strong>
+                      {
+                        ops.items.filter((i) => !i.closed && overdue(i.due))
+                          .length
+                      }
+                    </strong>
+                  </div>
+                  <div>
+                    Open tickets
+                    <strong>
+                      {data.tickets.filter((t) => !t.resolved_at).length}
+                    </strong>
+                  </div>
+                  <div>
+                    Outstanding
+                    <strong>
+                      ৳
+                      {(
+                        data.billing
+                          .filter((b) => !b.paid_at)
+                          .reduce((sum, b) => sum + b.amount_paisa, 0) / 100
+                      ).toLocaleString()}
+                    </strong>
+                  </div>
+                </div>
+                {ops.items
+                  .filter((i) => !i.closed && overdue(i.due))
+                  .map((i) => (
+                    <p key={i.id}>
+                      {title(i.project_id)} · {i.title} ·{" "}
+                      {i.kind === "Task" ? "Past due" : "Renewal overdue"}{" "}
+                      {i.due}
+                    </p>
+                  ))}
+              </>
+            )}
+            {view === 1 && admin && (
+              <details className="ops">
+                <summary>Issue invoice</summary>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const f = new FormData(e.currentTarget);
+                    save(
+                      "invoices",
+                      {
+                        project_id: f.get("project"),
+                        reference: String(f.get("ref")).trim(),
+                        amount_paisa: Math.round(Number(f.get("amount")) * 100),
+                        due_date: f.get("due"),
+                      },
+                      e.currentTarget,
+                    );
+                  }}
+                >
+                  <label>
+                    Project
+                    <select required name="project">
+                      <option value="">Choose project</option>
+                      {data.projects.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Invoice reference
+                    <input name="ref" required maxLength={64} />
+                  </label>
+                  <label>
+                    Amount (BDT)
+                    <input
+                      name="amount"
+                      required
+                      type="number"
+                      min=".01"
+                      max="100000000"
+                      step=".01"
+                    />
+                  </label>
+                  <label>
+                    Due date
+                    <input type="date" required name="due" />
+                  </label>
+                  <button disabled={ops.busy}>Issue invoice</button>
+                </form>
+              </details>
+            )}
             {view === 2 && !admin && data.projects.length > 0 && (
               <form
                 onSubmit={(e) => {
@@ -465,6 +604,112 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
               data.projects.map((p) => (
                 <section className="step" key={p.id}>
                   <h3>{p.title}</h3>
+                  <details className="ops">
+                    <summary>
+                      Tasks & subscriptions ·{" "}
+                      {ops.items.filter((i) => i.project_id === p.id).length}
+                    </summary>
+                    {ops.items
+                      .filter((i) => i.project_id === p.id)
+                      .map((i) => (
+                        <div className="record" key={i.id}>
+                          {i.kind} · {i.title}
+                          <p>
+                            {i.closed
+                              ? i.kind === "Task"
+                                ? "Completed"
+                                : "Ended"
+                              : overdue(i.due)
+                                ? "Overdue"
+                                : i.kind === "Task"
+                                  ? "Due"
+                                  : "Renewal"}{" "}
+                            · {i.due}
+                          </p>
+                          {admin && (
+                            <>
+                              <button
+                                disabled={ops.busy}
+                                onClick={() =>
+                                  save(
+                                    "project_items",
+                                    { closed: !i.closed },
+                                    undefined,
+                                    { id: i.id, closed: i.closed },
+                                  )
+                                }
+                              >
+                                {i.closed
+                                  ? "Reopen"
+                                  : i.kind === "Task"
+                                    ? "Complete"
+                                    : "End subscription"}
+                              </button>
+                              {!i.closed && (
+                                <form
+                                  onSubmit={(e) => {
+                                    e.preventDefault();
+                                    save(
+                                      "project_items",
+                                      {
+                                        due: new FormData(e.currentTarget).get(
+                                          "date",
+                                        ),
+                                      },
+                                      undefined,
+                                      { id: i.id, due: i.due },
+                                    );
+                                  }}
+                                >
+                                  <label>
+                                    New date
+                                    <input type="date" required name="date" />
+                                  </label>
+                                  <button disabled={ops.busy}>
+                                    Update date
+                                  </button>
+                                </form>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      ))}
+                    {admin && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const f = new FormData(e.currentTarget);
+                          save(
+                            "project_items",
+                            {
+                              project_id: p.id,
+                              title: f.get("title"),
+                              kind: f.get("kind"),
+                              due: f.get("due"),
+                            },
+                            e.currentTarget,
+                          );
+                        }}
+                      >
+                        <label>
+                          Type
+                          <select name="kind">
+                            <option>Task</option>
+                            <option>Subscription</option>
+                          </select>
+                        </label>
+                        <label>
+                          Task or plan name
+                          <input required name="title" maxLength={150} />
+                        </label>
+                        <label>
+                          Due or renewal date
+                          <input type="date" required name="due" />
+                        </label>
+                        <button disabled={ops.busy}>Add to project</button>
+                      </form>
+                    )}
+                  </details>
                   <progress value={p.progress} max="100" /> {p.progress}%
                   {admin && (
                     <form
@@ -512,6 +757,9 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
             {view === 1 &&
               data.billing.map((b) => (
                 <section className="step" key={b.reference}>
+                  {!b.paid_at && overdue(b.due_date) && (
+                    <strong>Overdue</strong>
+                  )}
                   <h3>
                     {b.reference} · {title(b.project_id)}
                   </h3>
@@ -519,6 +767,28 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                     ৳{(b.amount_paisa / 100).toFixed(2)} ·{" "}
                     {b.paid_at ? "Paid" : "Due " + b.due_date}
                   </p>
+                  {admin && !b.paid_at && (
+                    <button
+                      disabled={ops.busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Have you verified payment for " +
+                              b.reference +
+                              "?",
+                          )
+                        )
+                          save(
+                            "invoices",
+                            { paid_at: new Date().toISOString() },
+                            undefined,
+                            { reference: b.reference },
+                          );
+                      }}
+                    >
+                      Confirm received payment
+                    </button>
+                  )}
                 </section>
               ))}
             {view === 2 &&
@@ -529,6 +799,38 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                     {title(t.project_id)} ·{" "}
                     {t.resolved_at ? "Resolved" : "Open"}
                   </p>
+                  <div className="ops">
+                    {ops.replies
+                      .filter((r) => r.ticket_id === t.id)
+                      .map((r) => (
+                        <div className="record" key={r.id}>
+                          <strong>{r.staff ? "Studio" : "Client"}</strong> ·{" "}
+                          {new Date(r.sent).toLocaleString()}
+                          <p>{r.body}</p>
+                        </div>
+                      ))}
+                    {!t.resolved_at && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          save(
+                            "ticket_replies",
+                            {
+                              ticket_id: t.id,
+                              body: new FormData(e.currentTarget).get("reply"),
+                            },
+                            e.currentTarget,
+                          );
+                        }}
+                      >
+                        <label>
+                          Reply
+                          <textarea name="reply" required maxLength={1800} />
+                        </label>
+                        <button disabled={ops.busy}>Post reply</button>
+                      </form>
+                    )}
+                  </div>
                   {admin && !t.resolved_at && (
                     <button disabled={busy} onClick={() => change(t.id)}>
                       Resolve
@@ -543,8 +845,70 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                   <h3>{l.service}</h3>
                   <p>{l.email}</p>
                   {l.brief}
+                  {l.follow_up &&
+                    overdue(l.follow_up) &&
+                    !["Won", "Lost"].includes(l.stage) && (
+                      <p>Follow-up overdue</p>
+                    )}
+                  <div className="ops">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        save(
+                          "website_enquiries",
+                          {
+                            stage: f.get("stage"),
+                            notes: f.get("notes"),
+                            follow_up: f.get("date") || null,
+                          },
+                          undefined,
+                          { id: l.id },
+                        );
+                      }}
+                    >
+                      <label>
+                        Lead stage
+                        <select name="stage" defaultValue={l.stage}>
+                          {["New", "Contacted", "Proposal", "Won", "Lost"].map(
+                            (s) => (
+                              <option key={s}>{s}</option>
+                            ),
+                          )}
+                        </select>
+                      </label>
+                      <label>
+                        Next follow-up
+                        <input
+                          type="date"
+                          name="date"
+                          defaultValue={l.follow_up || ""}
+                        />
+                      </label>
+                      <label>
+                        Private notes
+                        <textarea
+                          maxLength={1200}
+                          name="notes"
+                          defaultValue={l.notes || ""}
+                        />
+                      </label>
+                      <button disabled={ops.busy}>Save lead</button>
+                    </form>
+                  </div>
                 </section>
               ))}
+            {admin && view === 4 && (
+              <details className="ops">
+                <summary>Recent activity · last 30 changes</summary>
+                {ops.log.map((x) => (
+                  <div key={x.id} className="record">
+                    {new Date(x.happened).toLocaleString()} · {x.operation} ·{" "}
+                    {x.entity} · {x.record_id}
+                  </div>
+                ))}
+              </details>
+            )}
           </article>
         )}
       </main>

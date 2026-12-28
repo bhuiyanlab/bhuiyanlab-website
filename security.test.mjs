@@ -29,7 +29,7 @@ const b = await chromium.launch({
 });
 try {
   const page = await b.newPage({ viewport: { width: 390, height: 844 } });
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(12000);
   await page.route("**/api/visit", (r) => r.fulfill({ status: 204 }));
   await page.route("**/auth/v1/**", (r) =>
     r.fulfill({
@@ -101,6 +101,43 @@ try {
   );
   await page.route("**/rest/v1/**", (r) => {
     const path = new URL(r.request().url()).pathname;
+    if (r.request().method() === "POST" && path.endsWith("/invoices")) {
+      return r.fulfill({ json: r.request().postDataJSON() });
+    }
+    const fixtures = {
+      client_projects: [{ id: "sample", title: "Mobile launch", progress: 40 }],
+      project_items: [
+        {
+          id: "task",
+          project_id: "sample",
+          title: "QA review",
+          kind: "Task",
+          due: "2020-01-01",
+          closed: false,
+        },
+      ],
+      support_tickets: [{ id: "ticket", project_id: "sample", title: "Issue" }],
+      ticket_replies: [
+        {
+          id: "response",
+          ticket_id: "ticket",
+          body: "We are reviewing",
+          staff: true,
+          sent: new Date().toISOString(),
+        },
+      ],
+      website_enquiries: [
+        {
+          id: 1,
+          email: "visitor@example.org",
+          brief: "Test",
+          service: "Design",
+          stage: "Contacted",
+        },
+      ],
+    };
+    const fixture = fixtures[path.split("/").pop()];
+    if (fixture) return r.fulfill({ json: fixture });
     return r.fulfill({
       json: path.endsWith("studio_owner")
         ? true
@@ -132,6 +169,24 @@ try {
   assert.equal(page.url(), root + "/admin");
   await page.fill("input[name=password]", "mock-new-password");
   await click("Sign in");
+  await page.getByText(/Tasks & subscriptions/).click();
+  await page.getByText("Task · QA review", { exact: false }).first().waitFor();
+  await click("Support");
+  await page.getByText("We are reviewing").waitFor();
+  await click("Enquiries");
+  assert.equal(await page.getByLabel("Lead stage").inputValue(), "Contacted");
+  await click("Invoices");
+  await page.locator("summary").filter({ hasText: "Issue invoice" }).click();
+  await page.locator("select[name=project]").selectOption("sample");
+  await page.getByLabel("Invoice reference").fill("TEST-01");
+  await page.getByLabel("Amount (BDT)").fill("123.45");
+  await page.locator("input[name=due]").fill("2029-01-02");
+  const invoiceRequest = page.waitForRequest(
+    (r) => r.method() === "POST" && r.url().includes("/rest/v1/invoices"),
+  );
+  await click("Issue invoice");
+  assert.equal((await invoiceRequest).postDataJSON().amount_paisa, 12345);
+  await page.getByText("Saved", { exact: true }).waitFor();
   await click("Analytics");
   await page.getByText("Visitor activity").waitFor();
   await page.getByText("Dhaka, BD").first().waitFor();

@@ -863,3 +863,13 @@ button:disabled {
 .businessContact a {color: #234ccc; text-decoration: underline; text-underline-offset: .2em;}
 .businessContact a:hover {color: #15246e;}
 .businessContact:not(footer *) {padding: 1rem; border-radius: 1rem; background: #f0f5ff; margin-block: 1rem;}
+
+.summaryGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px;margin:18px 0}
+.summaryGrid div,.ops .record {background:#f2f6ff;border:1px solid #dce5f6;border-radius:14px;padding:16px;overflow-wrap:anywhere}
+.summaryGrid strong {display:block;font-size:1.5rem;color:#223ebe}
+.ops {margin-block:16px;overflow-wrap:anywhere}
+.ops summary{cursor:pointer;font-weight:700;color:#223ebe}
+.ops .record{margin-block:12px;white-space:pre-wrap}
+.ops form,.ops label {display:grid;gap:10px;min-width:0;text-align:left}
+.ops form {margin-block:14px}
+.ops input,.ops select,.ops textarea{box-sizing:border-box;max-width:100%;width:100%;min-width:0;border:1px solid #c9d5eb;padding:12px;border-radius:10px;background:white;color:#162341;font:inherit}

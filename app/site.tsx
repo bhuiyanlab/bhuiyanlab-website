@@ -8,6 +8,8 @@ const defaults = {
   company: "BhuiyanLab",
   credit: "BhuiyanLab",
   email: "support@bhuiyanlab.com",
+  facebook: "",
+  linkedin: "",
   phone: "",
   whatsapp: "",
   address: "",
@@ -75,6 +77,8 @@ const groups = [
     "company",
     "credit",
     "email",
+    "facebook",
+    "linkedin",
     "phone",
     "whatsapp",
     "address",
@@ -90,6 +94,8 @@ const labels = [
   "Company name",
   "Developer credit",
   "Support email",
+  "Facebook page",
+  "LinkedIn page",
   "Office phone",
   "WhatsApp",
   "Office address",
@@ -163,8 +169,9 @@ export function SiteEditor() {
       </div>
       <p>
         Only publish public information. Changing the support address does not
-        create a mailbox. Phone, WhatsApp, address and hours are optional.
-        Include the country code without spaces. Clear a field to hide it.
+        create a mailbox. Full Facebook and LinkedIn URLs, phone, WhatsApp,
+        address and hours are optional. Include the country code without spaces.
+        Clear a field to hide it.
       </p>
       {!preview ? (
         <form
@@ -181,23 +188,30 @@ export function SiteEditor() {
                 const key = k as Key;
                 const props = {
                   value: draft[key],
-                  required: !["phone", "whatsapp", "address", "hours"].includes(
-                    key,
-                  ),
-                  maxLength: [
+                  required: ![
+                    "facebook",
+                    "linkedin",
+                    "phone",
+                    "whatsapp",
                     "address",
-                    "intro",
-                    "offer",
-                    "welcome",
-                    "web",
-                    "custom",
-                    "mobile",
-                    "commerce",
-                  ].includes(key)
-                    ? 400
-                    : key === "email"
-                      ? 254
-                      : 80,
+                    "hours",
+                  ].includes(key),
+                  maxLength: ["facebook", "linkedin"].includes(key)
+                    ? 250
+                    : [
+                          "address",
+                          "intro",
+                          "offer",
+                          "welcome",
+                          "web",
+                          "custom",
+                          "mobile",
+                          "commerce",
+                        ].includes(key)
+                      ? 400
+                      : key === "email"
+                        ? 254
+                        : 80,
                   onChange: (
                     e: React.ChangeEvent<
                       HTMLInputElement | HTMLTextAreaElement
@@ -217,9 +231,13 @@ export function SiteEditor() {
                             : undefined
                         }
                         pattern={
-                          ["phone", "whatsapp"].includes(key)
-                            ? "[+][1-9][0-9]{6,14}"
-                            : undefined
+                          key === "facebook"
+                            ? "https://(www[.])?facebook[.]com/.+"
+                            : key === "linkedin"
+                              ? "https://(www[.])?linkedin[.]com/.+"
+                              : ["phone", "whatsapp"].includes(key)
+                                ? "[+][1-9][0-9]{6,14}"
+                                : undefined
                         }
                         title={
                           ["phone", "whatsapp"].includes(key)
@@ -310,6 +328,16 @@ export function BusinessContact({ info }: { info: Settings }) {
   return (
     <address className="businessContact" aria-label="Contact details">
       <strong>{company}</strong>
+      {info.facebook && (
+        <a href={info.facebook} rel="noopener noreferrer" target="_blank">
+          Facebook ↗
+        </a>
+      )}
+      {info.linkedin && (
+        <a href={info.linkedin} rel="noopener noreferrer" target="_blank">
+          LinkedIn ↗
+        </a>
+      )}
       <a href={"mailto:" + email}>{email}</a>
       {phone && <a href={"tel:" + phone}>Call {phone}</a>}
       {whatsapp && (
