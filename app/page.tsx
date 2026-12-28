@@ -150,7 +150,7 @@ export default function Home() {
       </main>
       <footer className="wrap row">
         <Brand />
-        <a href="mailto:bhuiyanlab@gmail.com">bhuiyanlab@gmail.com</a>
+        <a href="mailto:support@bhuiyanlab.com">support@bhuiyanlab.com</a>
         <a href="/admin">Studio login ↗</a>
         <a href="/copyright.txt">© BhuiyanLab · All rights reserved</a>
         <small>
@@ -181,7 +181,7 @@ export default function Home() {
               setStatus("Please use email instead.");
             }
             B(
-              "mailto:bhuiyanlab@gmail.com?subject=" +
+              "mailto:support@bhuiyanlab.com?subject=" +
                 encodeURIComponent(type + " enquiry") +
                 "&body=" +
                 encodeURIComponent(f.get("brief") + "\n" + f.get("email")),
@@ -236,7 +236,7 @@ export default function Home() {
               <ArrowRight />
             </button>
           )}
-          <p>Contact us at bhuiyanlab@gmail.com.</p>
+          <p>Contact us at support@bhuiyanlab.com.</p>
         </form>
       </dialog>
     </>
