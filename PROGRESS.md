@@ -1,10 +1,11 @@
 # BhuiyanLab delivery checkpoint
 
-The public site, editable content, manual orders and payments, owner MFA checks, visitor analytics and portal were already deployed. Migration 009 adds enquiry stages, tasks and plan dates, manual invoices, support replies and activity history. The owner updates dates manually. Existing customers see their own project data. Site settings also accept Facebook and LinkedIn page URLs.
+Migration 20261229000100_client_services follows the operations migration. Clients use Invoices for billing profiles, payment receipts, notifications and renewal requests. Admins can activate a subscription for a verified matching project from a paid order. The order remains the payment record, with no second invoice or automatic charge. Updating the plan date records renewal history. Enquiries includes search and a directory of submitted billing profiles. Paid order reports filter and paginate loaded records and export CSV. For datasets beyond the PostgREST row limit, add server pagination before relying on totals.
 
-## Remaining work
+## Email reminders
 
-- Extend the client directory and enquiry search, integrate business reports with orders, include filtering, pagination and exports.
-- Connect manual verified order fulfilment with subscriptions and invoice history without duplicating existing payments. Add renewal requests, renewal records, receipts and billing profile management. No automatic charges.
-- Add a notification inbox and configurable reminders with duplicate prevention. Supabase Auth SMTP only covers authentication. Separate transactional email delivery needs server-only provider configuration. Do not use private Gmail credentials from chat or send real customer mail during tests.
-- Test both portal and admin with isolated data, review accessibility, performance and RLS. Verify the latest deploy before changing it. Keep paid upgrades disabled.
+Customer email delivery stays disabled. No live send or provider subscription was authorized for this release. The scheduled function uses server-only Netlify function variables SUPABASE_SERVICE_ROLE_KEY, REMINDER_FROM, RESEND_API_KEY, optional REMINDER_DAYS (default 3) and the existing NEXT_PUBLIC_SUPABASE_URL. Only enable REMINDERS_ENABLED after setting up a verified sender and authorizing live delivery. Supabase Auth SMTP remains separate. Only opted-in subscriptions are eligible. Delivery is claimed in batches of ten with a two-hour retry window and a stable provider idempotency key.
+
+## Verification
+
+Run node reminders.test.mjs with mocked transport, then build and run security.test.mjs, orders.test.mjs and test.mjs with URL pointing to the target. Supabase rollback checks covered renewal history, duplicate reminder suppression and isolation between accounts. No live customer payments, actual emails or project activation on customer data were tested.

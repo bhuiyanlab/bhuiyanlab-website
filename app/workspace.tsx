@@ -1,4 +1,5 @@
 "use client";
+import { Services } from "./services";
 import { useOperations, overdue } from "./operations";
 import { Factor } from "./factor";
 import { db, url, SiteEditor, useSite, BusinessContact } from "./site";
@@ -237,6 +238,7 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
     [error, E] = useState(""),
     [version, R] = useState(0),
     [busy, B] = useState(false);
+  const [filter, setFilter] = useState("");
   const ops = useOperations(admin, version);
   async function save(
     table: string,
@@ -424,6 +426,30 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
         {data && (
           <article>
             <p role="status">{ops.status}</p>
+            {(view === 1 || (admin && view === 3)) && (
+              <Services
+                key={view}
+                clients={view === 3}
+                admin={admin}
+                version={version}
+                reload={reload}
+                plans={ops.items}
+                projects={data.projects}
+                billing={data.billing}
+              />
+            )}
+            {admin && view === 3 && (
+              <div className="ops">
+                <label>
+                  Search enquiries
+                  <input
+                    type="search"
+                    value={filter}
+                    onChange={(e) => setFilter(e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
             {view === 0 && (
               <>
                 <div className="summaryGrid">
@@ -840,64 +866,75 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
               ))}
             {admin &&
               view === 3 &&
-              data.leads.map((l) => (
-                <section className="step" key={l.id}>
-                  <h3>{l.service}</h3>
-                  <p>{l.email}</p>
-                  {l.brief}
-                  {l.follow_up &&
-                    overdue(l.follow_up) &&
-                    !["Won", "Lost"].includes(l.stage) && (
-                      <p>Follow-up overdue</p>
-                    )}
-                  <div className="ops">
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const f = new FormData(e.currentTarget);
-                        save(
-                          "website_enquiries",
-                          {
-                            stage: f.get("stage"),
-                            notes: f.get("notes"),
-                            follow_up: f.get("date") || null,
-                          },
-                          undefined,
-                          { id: l.id },
-                        );
-                      }}
-                    >
-                      <label>
-                        Lead stage
-                        <select name="stage" defaultValue={l.stage}>
-                          {["New", "Contacted", "Proposal", "Won", "Lost"].map(
-                            (s) => (
+              data.leads
+                .filter((l) =>
+                  [l.email, l.service, l.stage, l.brief, l.notes]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(filter.toLowerCase()),
+                )
+                .map((l) => (
+                  <section className="step" key={l.id}>
+                    <h3>{l.service}</h3>
+                    <p>{l.email}</p>
+                    {l.brief}
+                    {l.follow_up &&
+                      overdue(l.follow_up) &&
+                      !["Won", "Lost"].includes(l.stage) && (
+                        <p>Follow-up overdue</p>
+                      )}
+                    <div className="ops">
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const f = new FormData(e.currentTarget);
+                          save(
+                            "website_enquiries",
+                            {
+                              stage: f.get("stage"),
+                              notes: f.get("notes"),
+                              follow_up: f.get("date") || null,
+                            },
+                            undefined,
+                            { id: l.id },
+                          );
+                        }}
+                      >
+                        <label>
+                          Lead stage
+                          <select name="stage" defaultValue={l.stage}>
+                            {[
+                              "New",
+                              "Contacted",
+                              "Proposal",
+                              "Won",
+                              "Lost",
+                            ].map((s) => (
                               <option key={s}>{s}</option>
-                            ),
-                          )}
-                        </select>
-                      </label>
-                      <label>
-                        Next follow-up
-                        <input
-                          type="date"
-                          name="date"
-                          defaultValue={l.follow_up || ""}
-                        />
-                      </label>
-                      <label>
-                        Private notes
-                        <textarea
-                          maxLength={1200}
-                          name="notes"
-                          defaultValue={l.notes || ""}
-                        />
-                      </label>
-                      <button disabled={ops.busy}>Save lead</button>
-                    </form>
-                  </div>
-                </section>
-              ))}
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Next follow-up
+                          <input
+                            type="date"
+                            name="date"
+                            defaultValue={l.follow_up || ""}
+                          />
+                        </label>
+                        <label>
+                          Private notes
+                          <textarea
+                            maxLength={1200}
+                            name="notes"
+                            defaultValue={l.notes || ""}
+                          />
+                        </label>
+                        <button disabled={ops.busy}>Save lead</button>
+                      </form>
+                    </div>
+                  </section>
+                ))}
             {admin && view === 4 && (
               <details className="ops">
                 <summary>Recent activity · last 30 changes</summary>

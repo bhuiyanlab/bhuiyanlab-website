@@ -105,8 +105,26 @@ try {
       return r.fulfill({ json: r.request().postDataJSON() });
     }
     const fixtures = {
+      studio_orders: [
+        {
+          id: "sale",
+          product: "Cloud plan",
+          order_no: 108,
+          price: 450,
+          paid_at: "2026-12-22T00:00:00Z",
+          email: "example@example.invalid",
+        },
+      ],
       client_projects: [{ id: "sample", title: "Mobile launch", progress: 40 }],
       project_items: [
+        {
+          id: "plan",
+          project_id: "sample",
+          title: "Starter",
+          kind: "Subscription",
+          due: "2028-01-01",
+          closed: false,
+        },
         {
           id: "task",
           project_id: "sample",
@@ -177,7 +195,7 @@ try {
   assert.equal(await page.getByLabel("Lead stage").inputValue(), "Contacted");
   await click("Invoices");
   await page.locator("summary").filter({ hasText: "Issue invoice" }).click();
-  await page.locator("select[name=project]").selectOption("sample");
+  await page.locator("select[name=project]:visible").selectOption("sample");
   await page.getByLabel("Invoice reference").fill("TEST-01");
   await page.getByLabel("Amount (BDT)").fill("123.45");
   await page.locator("input[name=due]").fill("2029-01-02");
@@ -222,6 +240,19 @@ try {
     .getByText(/Access denied\.|This account has no studio access\./)
     .waitFor();
   assert.equal(await page.getByText("Site settings").count(), 0);
+  await page.goto(root + "/portal", { waitUntil: "networkidle" });
+  await click("Invoices");
+  await page.getByText("Billing profile", { exact: true }).click();
+  await page.getByLabel("Billing address").fill("Example address");
+  await page.getByText(/Paid orders & receipts/).click();
+  await page.getByText(/Receipt #108/).waitFor();
+  await page.getByText(/Request renewal · Starter/).waitFor();
+  assert.equal(await page.getByText("Activate subscription").count(), 0);
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   console.log("Security and sign-in UI checks passed");
 } finally {
   await b.close();
