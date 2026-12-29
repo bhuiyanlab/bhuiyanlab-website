@@ -1,4 +1,6 @@
 "use client";
+import { allRows } from "./records";
+import { Pipeline, InvoicePay, useGateway } from "./business";
 import { Services } from "./services";
 import { useOperations, overdue } from "./operations";
 import { Factor } from "./factor";
@@ -22,6 +24,7 @@ type Project = { id: string; title: string; progress: number };
 type Data = {
   projects: Project[];
   billing: {
+    id: string;
     reference: string;
     amount_paisa: number;
     due_date: string;
@@ -239,6 +242,18 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
     [version, R] = useState(0),
     [busy, B] = useState(false);
   const [filter, setFilter] = useState("");
+  const gateway = useGateway(admin);
+  const [stage, Stage] = useState(""),
+    [leadPage, Page] = useState(0);
+  const matches =
+    data?.leads.filter(
+      (l) =>
+        (!stage || stage === l.stage) &&
+        [l.email, l.service, l.stage, l.brief, l.notes]
+          .join(" ")
+          .toLowerCase()
+          .includes(filter.toLowerCase()),
+    ) || [];
   const ops = useOperations(admin, version);
   async function save(
     table: string,
@@ -295,23 +310,39 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
             : "This account is not a client account.",
         );
       const [projects, billing, tickets, leads] = await Promise.all([
-        db
-          .from("client_projects")
-          .select("id,title,progress")
-          .order("created_at", { ascending: false }),
-        db
-          .from("invoices")
-          .select("project_id,reference,amount_paisa,due_date,paid_at")
-          .order("due_date"),
-        db
-          .from("support_tickets")
-          .select("project_id,id,title,resolved_at")
-          .order("created_at", { ascending: false }),
+        allRows((start, end) =>
+          db!
+            .from("client_projects")
+            .select("id,title,progress")
+            .order("created_at", { ascending: false })
+            .order("id")
+            .range(start, end),
+        ),
+        allRows((start, end) =>
+          db!
+            .from("invoices")
+            .select("id,project_id,reference,amount_paisa,due_date,paid_at")
+            .order("due_date")
+            .order("reference")
+            .range(start, end),
+        ),
+        allRows((start, end) =>
+          db!
+            .from("support_tickets")
+            .select("project_id,id,title,resolved_at")
+            .order("created_at", { ascending: false })
+            .order("id")
+            .range(start, end),
+        ),
         admin
-          ? db
-              .from("website_enquiries")
-              .select("id,email,service,brief,stage,notes,follow_up")
-              .order("created_at", { ascending: false })
+          ? allRows((start, end) =>
+              db!
+                .from("website_enquiries")
+                .select("id,email,service,brief,stage,notes,follow_up")
+                .order("created_at", { ascending: false })
+                .order("id")
+                .range(start, end),
+            )
           : Promise.resolve({ data: [], error: null }),
       ]);
       if (!projects.data || !billing.data || !tickets.data || !leads.data)
@@ -445,9 +476,37 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                   <input
                     type="search"
                     value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
+                    onChange={(e) => {
+                      setFilter(e.target.value);
+                      Page(0);
+                    }}
                   />
                 </label>
+                <Pipeline
+                  leads={data.leads}
+                  stage={stage}
+                  setStage={(v) => {
+                    Stage(v);
+                    Page(0);
+                  }}
+                />
+                <p>{matches.length} matching enquiries</p>
+                {matches.length > 20 && (
+                  <>
+                    <button
+                      disabled={!leadPage}
+                      onClick={() => Page(leadPage - 1)}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      disabled={(leadPage + 1) * 20 >= matches.length}
+                      onClick={() => Page(leadPage + 1)}
+                    >
+                      Next
+                    </button>
+                  </>
+                )}
               </div>
             )}
             {view === 0 && (
@@ -652,6 +711,75 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                                   : "Renewal"}{" "}
                             · {i.due}
                           </p>
+                          {i.kind === "Subscription" && !i.closed && (
+                            <>
+                              {i.fee_paisa && (
+                                <p>
+                                  ৳{i.fee_paisa / 100} every {i.cycle_months}{" "}
+                                  month(s) · Manual payment
+                                </p>
+                              )}
+                              {admin && (
+                                <details>
+                                  <summary>Recurring invoices</summary>
+                                  <p>
+                                    Issue an invoice seven days before renewal.
+                                    Clear the fee to stop future invoices.
+                                    Existing invoices remain due.
+                                  </p>
+                                  <form
+                                    onSubmit={(e) => {
+                                      e.preventDefault();
+                                      const f = new FormData(e.currentTarget);
+                                      save(
+                                        "project_items",
+                                        {
+                                          fee_paisa: f.get("fee")
+                                            ? Math.round(
+                                                Number(f.get("fee")) * 100,
+                                              )
+                                            : null,
+                                          cycle_months: Number(f.get("cycle")),
+                                        },
+                                        undefined,
+                                        { id: i.id },
+                                      );
+                                    }}
+                                  >
+                                    <label>
+                                      Fee in BDT
+                                      <input
+                                        type="number"
+                                        name="fee"
+                                        step=".01"
+                                        min="1"
+                                        max="100000000"
+                                        defaultValue={
+                                          i.fee_paisa ? i.fee_paisa / 100 : ""
+                                        }
+                                      />
+                                    </label>
+                                    <label>
+                                      Billing interval
+                                      <select
+                                        name="cycle"
+                                        defaultValue={i.cycle_months || 1}
+                                      >
+                                        {[1, 3, 6, 12].map((n) => (
+                                          <option key={n} value={n}>
+                                            {n} month(s)
+                                          </option>
+                                        ))}
+                                      </select>
+                                    </label>
+                                    <button disabled={ops.busy}>
+                                      Save billing schedule
+                                    </button>
+                                  </form>
+                                </details>
+                              )}
+                            </>
+                          )}
                           {admin && (
                             <>
                               <button
@@ -793,6 +921,7 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
                     ৳{(b.amount_paisa / 100).toFixed(2)} ·{" "}
                     {b.paid_at ? "Paid" : "Due " + b.due_date}
                   </p>
+                  {gateway && !admin && !b.paid_at && <InvoicePay id={b.id} />}
                   {admin && !b.paid_at && (
                     <button
                       disabled={ops.busy}
@@ -866,75 +995,64 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
               ))}
             {admin &&
               view === 3 &&
-              data.leads
-                .filter((l) =>
-                  [l.email, l.service, l.stage, l.brief, l.notes]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(filter.toLowerCase()),
-                )
-                .map((l) => (
-                  <section className="step" key={l.id}>
-                    <h3>{l.service}</h3>
-                    <p>{l.email}</p>
-                    {l.brief}
-                    {l.follow_up &&
-                      overdue(l.follow_up) &&
-                      !["Won", "Lost"].includes(l.stage) && (
-                        <p>Follow-up overdue</p>
-                      )}
-                    <div className="ops">
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const f = new FormData(e.currentTarget);
-                          save(
-                            "website_enquiries",
-                            {
-                              stage: f.get("stage"),
-                              notes: f.get("notes"),
-                              follow_up: f.get("date") || null,
-                            },
-                            undefined,
-                            { id: l.id },
-                          );
-                        }}
-                      >
-                        <label>
-                          Lead stage
-                          <select name="stage" defaultValue={l.stage}>
-                            {[
-                              "New",
-                              "Contacted",
-                              "Proposal",
-                              "Won",
-                              "Lost",
-                            ].map((s) => (
+              matches.slice(leadPage * 20, leadPage * 20 + 20).map((l) => (
+                <section className="step" key={l.id}>
+                  <h3>{l.service}</h3>
+                  <p>{l.email}</p>
+                  {l.brief}
+                  {l.follow_up &&
+                    overdue(l.follow_up) &&
+                    !["Won", "Lost"].includes(l.stage) && (
+                      <p>Follow-up overdue</p>
+                    )}
+                  <div className="ops">
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const f = new FormData(e.currentTarget);
+                        save(
+                          "website_enquiries",
+                          {
+                            stage: f.get("stage"),
+                            notes: f.get("notes"),
+                            follow_up: f.get("date") || null,
+                          },
+                          undefined,
+                          { id: l.id },
+                        );
+                      }}
+                    >
+                      <label>
+                        Lead stage
+                        <select name="stage" defaultValue={l.stage}>
+                          {["New", "Contacted", "Proposal", "Won", "Lost"].map(
+                            (s) => (
                               <option key={s}>{s}</option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          Next follow-up
-                          <input
-                            type="date"
-                            name="date"
-                            defaultValue={l.follow_up || ""}
-                          />
-                        </label>
-                        <label>
-                          Private notes
-                          <textarea
-                            maxLength={1200}
-                            name="notes"
-                            defaultValue={l.notes || ""}
-                          />
-                        </label>
-                        <button disabled={ops.busy}>Save lead</button>
-                      </form>
-                    </div>
-                  </section>
-                ))}
+                            ),
+                          )}
+                        </select>
+                      </label>
+                      <label>
+                        Next follow-up
+                        <input
+                          type="date"
+                          name="date"
+                          defaultValue={l.follow_up || ""}
+                        />
+                      </label>
+                      <label>
+                        Private notes
+                        <textarea
+                          maxLength={1200}
+                          name="notes"
+                          defaultValue={l.notes || ""}
+                        />
+                      </label>
+                      <button disabled={ops.busy}>Save lead</button>
+                    </form>
+                  </div>
+                </section>
+              ))}
             {admin && view === 4 && (
               <details className="ops">
                 <summary>Recent activity · last 30 changes</summary>

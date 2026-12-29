@@ -245,6 +245,7 @@ try {
   await page.getByText("Billing profile", { exact: true }).click();
   await page.getByLabel("Billing address").fill("Example address");
   await page.getByText(/Paid orders & receipts/).click();
+  await page.getByLabel("Payment month (Dhaka)").selectOption("2026-12");
   await page.getByText(/Receipt #108/).waitFor();
   await page.getByText(/Request renewal · Starter/).waitFor();
   assert.equal(await page.getByText("Activate subscription").count(), 0);

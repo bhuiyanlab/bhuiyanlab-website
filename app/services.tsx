@@ -1,4 +1,5 @@
 "use client";
+import { allRows } from "./records";
 import { useState, useEffect } from "react";
 import { db, useSite } from "./site";
 import { overdue } from "./operations";
@@ -61,16 +62,30 @@ export function Services({
     if (!db) return;
     let active = true;
     Promise.all([
-      db.from("billing_profiles").select("*"),
-      db
-        .from("renewals")
-        .select("*")
-        .order("requested_at", { ascending: false }),
-      db
-        .from("studio_orders")
-        .select("id,order_no,price,product,email,paid_at")
-        .in("state", ["Paid", "Delivered"])
-        .order("paid_at", { ascending: false }),
+      allRows((start, end) =>
+        db!
+          .from("billing_profiles")
+          .select("*")
+          .order("client_id")
+          .range(start, end),
+      ),
+      allRows((start, end) =>
+        db!
+          .from("renewals")
+          .select("*")
+          .order("requested_at", { ascending: false })
+          .order("id")
+          .range(start, end),
+      ),
+      allRows((start, end) =>
+        db!
+          .from("studio_orders")
+          .select("id,order_no,price,product,email,paid_at")
+          .in("state", ["Paid", "Delivered"])
+          .order("paid_at", { ascending: false })
+          .order("order_no")
+          .range(start, end),
+      ),
     ]).then(([p, h, s]) => {
       if (!active) return;
       if (!p.data || !h.data || !s.data) {
@@ -103,10 +118,17 @@ export function Services({
   const profile = profiles[0];
   const matches = (v: string) =>
     v.toLowerCase().includes(query.trim().toLowerCase());
-  const filtered = sales.filter((s) =>
-    matches(
-      [s.product, s.email, s.order_no, s.paid_at?.slice(0, 10)].join(" "),
-    ),
+  const [period, setPeriod] = useState("");
+  const month = (s: Sale) =>
+    new Date(s.paid_at)
+      .toLocaleDateString("sv-SE", { timeZone: "Asia/Dhaka" })
+      .slice(0, 7);
+  const filtered = sales.filter(
+    (s) =>
+      (!period || month(s) === period) &&
+      matches(
+        [s.product, s.email, s.order_no, s.paid_at?.slice(0, 10)].join(" "),
+      ),
   );
   const notices = [
     ...billing
@@ -294,6 +316,24 @@ export function Services({
               <details>
                 <summary>Paid orders & receipts · {sales.length}</summary>
                 <label>
+                  Payment month (Dhaka)
+                  <select
+                    value={period}
+                    onChange={(e) => {
+                      setPeriod(e.target.value);
+                      N(0);
+                    }}
+                  >
+                    <option value="">All months</option>
+                    {Array.from(new Set(sales.map(month)))
+                      .sort()
+                      .reverse()
+                      .map((m) => (
+                        <option key={m}>{m}</option>
+                      ))}
+                  </select>
+                </label>
+                <label>
                   Search by order, product, email or payment date
                   <input
                     type="search"
@@ -309,6 +349,27 @@ export function Services({
                   {filtered.reduce((n, s) => n + s.price, 0).toLocaleString()}{" "}
                   collected from orders
                 </p>
+                {admin && filtered.length > 0 && (
+                  <details>
+                    <summary>Sales by product</summary>
+                    {Array.from(
+                      filtered.reduce(
+                        (totals, s) =>
+                          totals.set(
+                            s.product,
+                            (totals.get(s.product) || 0) + s.price,
+                          ),
+                        new Map<string, number>(),
+                      ),
+                    )
+                      .sort((a, b) => b[1] - a[1])
+                      .map(([product, amount]) => (
+                        <p key={product}>
+                          {product} · ৳{amount.toLocaleString()}
+                        </p>
+                      ))}
+                  </details>
+                )}
                 <button disabled={!filtered.length} onClick={download}>
                   Export CSV
                 </button>

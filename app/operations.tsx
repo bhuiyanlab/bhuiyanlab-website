@@ -1,4 +1,5 @@
 "use client";
+import { allRows } from "./records";
 import { useEffect, useState } from "react";
 import { db } from "./site";
 type Item = {
@@ -8,6 +9,8 @@ type Item = {
   project_id: string;
   due: string;
   closed: boolean;
+  fee_paisa: number | null;
+  cycle_months: number;
 };
 type Reply = {
   id: string;
@@ -33,8 +36,22 @@ export function useOperations(admin: boolean, version: number) {
     let active = true;
     if (!db) return;
     Promise.all([
-      db.from("project_items").select("*").order("due"),
-      db.from("ticket_replies").select("*").order("sent"),
+      allRows((start, end) =>
+        db!
+          .from("project_items")
+          .select("*")
+          .order("due")
+          .order("id")
+          .range(start, end),
+      ),
+      allRows((start, end) =>
+        db!
+          .from("ticket_replies")
+          .select("*")
+          .order("sent")
+          .order("id")
+          .range(start, end),
+      ),
       admin
         ? db
             .from("activity_log")
