@@ -27,6 +27,8 @@ export default async function handler(req, context) {
     ) ||
     ![
       "Home",
+      "Detail page",
+      "Campaign",
       "Services",
       "Commerce",
       "Process",

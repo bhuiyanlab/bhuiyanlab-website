@@ -1022,3 +1022,79 @@ button:disabled {
 .productSearch input {
   flex: 1;
 }
+.directory {
+  border-top: 1px solid var(--line);
+  margin: 40px 0;
+  padding: 24px 0;
+}
+.directory div {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+.directory a,
+.seoPanel a {
+  color: #2448bd;
+  overflow-wrap: anywhere;
+}
+.detailPage {
+  max-width: 840px;
+  padding: 56px 0;
+  overflow-wrap: anywhere;
+}
+.detailPage h1 {
+  font-size: clamp(36px, 6vw, 68px);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+.detailPage h2 {
+  font-size: clamp(25px, 4vw, 36px);
+  margin: 38px 0 15px;
+  letter-spacing: -0.04em;
+}
+.detailPage > p,
+.detailPage li {
+  line-height: 1.75;
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.seoPanel {
+  max-width: 800px;
+  overflow-wrap: anywhere;
+}
+.seoPanel fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.seoPanel label {
+  display: block;
+  letter-spacing: normal;
+  text-transform: none;
+  margin: 18px 0;
+  font-size: 14px;
+}
+.seoPanel label :is(input, textarea, select) {
+  display: block;
+  margin-top: 6px;
+  width: 100%;
+  max-width: 100%;
+}
+.seoPanel .row {
+  flex-wrap: wrap;
+}
+.serp {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px;
+}
+.serp h3 {
+  color: #1a0dab;
+  font-size: 20px;
+  margin: 8px 0;
+}
+.serp p {
+  margin: 0;
+}

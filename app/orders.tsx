@@ -112,7 +112,15 @@ function Pay({ order }: { order: Receipt }) {
     </div>
   );
 }
-export function Catalogue({ email = "" }: { email?: string }) {
+export function Catalogue({
+  directory,
+  email = "",
+  only,
+}: {
+  directory?: React.ReactNode;
+  email?: string;
+  only?: string;
+}) {
   const counts = useCounts();
   const [query, Q] = useState(""),
     [method, methodTo] = useState("BDT · Request payment instructions");
@@ -143,8 +151,10 @@ export function Catalogue({ email = "" }: { email?: string }) {
     };
   }, []);
   const shown = items
-    ?.filter((o) =>
-      matchesProduct(query, o.title, o.description, o.platform || "Service"),
+    ?.filter(
+      (o) =>
+        (!only || only === o.id) &&
+        matchesProduct(query, o.title, o.description, o.platform || "Service"),
     )
     .filter(
       (o) =>
@@ -157,47 +167,65 @@ export function Catalogue({ email = "" }: { email?: string }) {
     );
   return (
     <div className="catalogue">
-      <form
-        className="productSearch"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const q = String(new FormData(e.currentTarget).get("q") || "").trim();
-          Q(q);
-          if (q) recordStep("Product search", q);
-        }}
-      >
-        <input
-          aria-label="Search products"
-          name="q"
-          type="search"
-          maxLength={60}
-          placeholder="Search software and services"
-          onChange={(e) => {
-            if (!e.target.value) Q("");
-          }}
-        />
-        <button>Search</button>
-      </form>
-      <div className="productFilters" role="group" aria-label="Product filters">
-        {["All", "Android", "Windows", "Free", "Paid", "Services"].map((f) => (
-          <button
-            key={f}
-            aria-pressed={f === filter}
-            onClick={() => {
-              setFilter(f);
-              recordStep("Filter", f);
+      {!only && (
+        <>
+          <form
+            className="productSearch"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = String(
+                new FormData(e.currentTarget).get("q") || "",
+              ).trim();
+              Q(q);
+              if (q) recordStep("Product search", q);
             }}
           >
-            {f}
-          </button>
-        ))}
-      </div>
-      <FreeApps query={query} counts={counts} email={email} filter={filter} />
+            <input
+              aria-label="Search products"
+              name="q"
+              type="search"
+              maxLength={60}
+              placeholder="Search software and services"
+              onChange={(e) => {
+                if (!e.target.value) Q("");
+              }}
+            />
+            <button>Search</button>
+          </form>
+          <div
+            className="productFilters"
+            role="group"
+            aria-label="Product filters"
+          >
+            {["All", "Android", "Windows", "Free", "Paid", "Services"].map(
+              (f) => (
+                <button
+                  key={f}
+                  aria-pressed={f === filter}
+                  onClick={() => {
+                    setFilter(f);
+                    recordStep("Filter", f);
+                  }}
+                >
+                  {f}
+                </button>
+              ),
+            )}
+          </div>
+        </>
+      )}
+      <FreeApps
+        only={only}
+        query={query}
+        counts={counts}
+        email={email}
+        filter={filter}
+      />
       {!items ? (
         <p>Loading services…</p>
       ) : !shown?.length ? (
-        filter === "Free" ? null : (
+        only || filter === "Free" ? null : (
           <p>{error || "No matching paid products or services."}</p>
         )
       ) : (
@@ -230,6 +258,7 @@ export function Catalogue({ email = "" }: { email?: string }) {
           ))}
         </div>
       )}
+      {!query && filter === "All" && directory}
       <dialog
         ref={dialog}
         aria-label="Order details"

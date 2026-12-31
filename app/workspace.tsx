@@ -8,10 +8,12 @@ import { Factor } from "./factor";
 import { db, url, SiteEditor, useSite, BusinessContact } from "./site";
 import { type Session } from "@supabase/supabase-js";
 import { useState, useEffect } from "react";
+import SearchEditor from "./search-editor";
 import Analytics from "./analytics";
 import { Orders } from "./orders";
 import Brand from "./brand";
 import {
+  Globe,
   Layers,
   Receipt,
   MessagesSquare,
@@ -297,6 +299,7 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
   ];
   if (!admin) tabs.splice(3);
   tabs.push("Orders");
+  if (admin) tabs.push("SEO");
   const orderView = admin ? 6 : 3;
   useEffect(() => {
     let active = true;
@@ -431,16 +434,18 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
         <div>
           {tabs.map((t, i) => {
             const Icon =
-              t === "Orders"
-                ? ShoppingBag
-                : [
-                    Layers,
-                    Receipt,
-                    MessagesSquare,
-                    Inbox,
-                    ChartColumn,
-                    Settings,
-                  ][i];
+              t === "SEO"
+                ? Globe
+                : t === "Orders"
+                  ? ShoppingBag
+                  : [
+                      Layers,
+                      Receipt,
+                      MessagesSquare,
+                      Inbox,
+                      ChartColumn,
+                      Settings,
+                    ][i];
             return (
               <button
                 key={t}
@@ -653,6 +658,7 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
               />
             )}
             {view === 5 && admin && <SiteEditor />}
+            {view === 7 && admin && <SearchEditor />}
             {!admin && view === 0 && (
               <>
                 <p>{site.welcome}</p>

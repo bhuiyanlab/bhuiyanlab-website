@@ -24,7 +24,7 @@ for (const [method, origin, type, body, status] of [
   assert.equal(res.status, status);
 }
 const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
 try {
@@ -103,6 +103,22 @@ try {
     const path = new URL(r.request().url()).pathname;
     if (r.request().method() === "POST" && path.endsWith("/invoices")) {
       return r.fulfill({ json: r.request().postDataJSON() });
+    }
+    if (path.endsWith("/search_settings")) {
+      if (r.request().method() === "PATCH")
+        return r.fulfill({ json: { revision: 2 } });
+      return r.fulfill({
+        json: {
+          id: 1,
+          title: "",
+          description: "",
+          profiles: "",
+          google: "",
+          bing: "",
+          revision: 1,
+          overrides: {},
+        },
+      });
     }
     const fixtures = {
       studio_orders: [
@@ -213,6 +229,17 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  await click("SEO");
+  await page.getByLabel(/Page title/).fill("Studio search test");
+  await page.getByLabel("Google Search Console").fill("valid_Token-123");
+  await page.getByText("Studio search test", { exact: true }).waitFor();
+  await click("Save SEO settings");
+  await page.getByText(/Saved. Public caches/).waitFor();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   await click("Site settings");
   await page.getByLabel("Support email").fill("contact@example.org");
   await page.getByLabel("Office phone").fill("+8801712345678");
@@ -258,4 +285,3 @@ try {
 } finally {
   await b.close();
 }
-

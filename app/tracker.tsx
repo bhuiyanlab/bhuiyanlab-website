@@ -49,15 +49,26 @@ export default function Tracker() {
       }).catch(() => {});
     }
     send(
-      location.pathname.startsWith("/demo")
-        ? "Demo"
-        : location.pathname === "/admin"
-          ? "Admin"
-          : location.pathname === "/portal"
-            ? "Portal"
-            : "Home",
+      pathname.startsWith("/explore/")
+        ? "Detail page"
+        : location.pathname.startsWith("/demo")
+          ? "Demo"
+          : location.pathname === "/admin"
+            ? "Admin"
+            : location.pathname === "/portal"
+              ? "Portal"
+              : "Home",
+      pathname.startsWith("/explore/") ? pathname.slice(9, 100) : "",
     );
     if (pathname === "/admin") return;
+    const tag = new URLSearchParams(location.search).get("utm_source");
+    if (
+      tag &&
+      ["linkedin", "facebook", "partner", "newsletter", "directory"].includes(
+        tag,
+      )
+    )
+      send("Campaign", tag);
     function step(event: Event) {
       const { action, detail } = (event as CustomEvent).detail;
       send(action, detail);

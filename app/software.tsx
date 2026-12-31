@@ -276,12 +276,14 @@ function AppCard({
   );
 }
 export function FreeApps({
+  only,
   query,
   email,
   filter,
   counts,
 }: {
   email: string;
+  only?: string;
   filter: string;
   query: string;
   counts?: Counts;
@@ -310,7 +312,11 @@ export function FreeApps({
     return <p role="alert">Free downloads are temporarily unavailable.</p>;
   if (!apps) return <p>Loading apps…</p>;
   const shown = apps
-    .filter((a) => matchesProduct(query, a.title, a.description, a.platform))
+    .filter(
+      (a) =>
+        (!only || only === a.id) &&
+        matchesProduct(query, a.title, a.description, a.platform),
+    )
     .filter((a) => ["All", "Free", a.platform].includes(filter));
   if (!shown.length)
     return filter === "Free" ? <p>No matching free apps.</p> : null;

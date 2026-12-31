@@ -61,7 +61,7 @@ export default function Analytics({ client }: { client: SupabaseClient }) {
   }, [client, days, revision]);
   const views =
     rows?.filter((v) =>
-      ["Home", "Portal", "Admin", "Demo"].includes(v.action),
+      ["Home", "Portal", "Admin", "Demo", "Detail page"].includes(v.action),
     ) || [];
   const count = (items: Visit[]) => new Set(items.map((v) => v.visit)).size;
   const events = session
