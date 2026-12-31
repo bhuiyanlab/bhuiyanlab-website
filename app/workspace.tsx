@@ -1,4 +1,5 @@
 "use client";
+import { recordStep } from "./journey";
 import { allRows } from "./records";
 import { Pipeline, InvoicePay, useGateway } from "./business";
 import { Services } from "./services";
@@ -309,6 +310,18 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
             ? "This account has no studio access."
             : "This account is not a client account.",
         );
+      if (admin && role.data === true) {
+        let visit = null;
+        try {
+          localStorage.setItem("studioOwnerDevice", "yes");
+          visit = sessionStorage.getItem("studioVisit");
+        } catch {}
+        void db
+          .rpc("exclude_owner_visits", { current_visit: visit })
+          .then(({ error }) => {
+            if (error) console.warn("Network exclusion unavailable");
+          });
+      }
       const [projects, billing, tickets, leads] = await Promise.all([
         allRows((start, end) =>
           db!
@@ -432,7 +445,10 @@ function Dashboard({ admin, session }: { admin: boolean; session: Session }) {
               <button
                 key={t}
                 className={view === i ? "on" : ""}
-                onClick={() => V(i)}
+                onClick={() => {
+                  V(i);
+                  if (!admin) recordStep("Portal tab", t);
+                }}
               >
                 <Icon />
                 {t}

@@ -44,11 +44,11 @@ export default function Home() {
             <a href="#services" onClick={() => O(false)}>
               Services
             </a>
-            <a href="#commerce" onClick={() => O(false)}>
+            <a href="#orders" onClick={() => O(false)}>
               Products
             </a>
-            <a href="#orders" onClick={() => O(false)}>
-              Order
+            <a href="#commerce" onClick={() => O(false)}>
+              Solutions
             </a>
             <a href="#process" onClick={() => O(false)}>
               Our process
@@ -125,8 +125,8 @@ export default function Home() {
           </button>
         </section>
         <section id="orders" className="wrap block">
-          <label>Order online</label>
-          <h2>Choose a service or package</h2>
+          <label>Software &amp; services</label>
+          <h2>Products &amp; pricing</h2>
           <Catalogue />
         </section>
         <section id="process" className="wrap block">
@@ -144,8 +144,9 @@ export default function Home() {
         <BusinessContact info={c} />
         <a href="/copyright.txt">© {c.company} · All rights reserved</a>
         <small>
-          We measure visits, general location and clicks for 30 days. Enable Do
-          Not Track to opt out.
+          For analytics we record IP, approximate location, referring domain,
+          browser, device, visits, product searches, views and clicks for 30
+          days. Enable Do Not Track to opt out.
         </small>
       </footer>
       <dialog ref={ref}>

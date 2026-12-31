@@ -6,7 +6,7 @@ for (const [method, origin, type, body, status] of [
   ["GET", "https://bhuiyanlab.com", "application/json", undefined, 405],
   ["POST", "https://example.org", "application/json", "{}", 403],
   ["POST", "https://bhuiyanlab.com", "multipart/form-data", "data", 415],
-  ["POST", "https://bhuiyanlab.com", "application/json", "x".repeat(513), 413],
+  ["POST", "https://bhuiyanlab.com", "application/json", "x".repeat(1025), 413],
   ["POST", "https://bhuiyanlab.com", "application/json", "{}", 400],
 ]) {
   const res = await visit(
@@ -258,3 +258,4 @@ try {
 } finally {
   await b.close();
 }
+

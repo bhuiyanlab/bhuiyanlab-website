@@ -1,8 +1,17 @@
 "use client";
+import { matchesProduct, recordStep } from "./journey";
 import { useEffect, useState, useRef } from "react";
 import { db, useSite } from "./site";
 import { ArrowUpRight, ShoppingBag, CheckCircle2, X } from "lucide-react";
+import {
+  FreeApps,
+  DownloadManager,
+  Count,
+  useCounts,
+  PaidDelivery,
+} from "./software";
 type Offer = {
+  platform?: string | null;
   id: string;
   title: string;
   description: string;
@@ -20,6 +29,7 @@ type Receipt = {
   checkout?: string | null;
 };
 type Sale = Receipt & {
+  offer_id?: string | null;
   id: string;
   email: string;
   contact: string;
@@ -103,6 +113,10 @@ function Pay({ order }: { order: Receipt }) {
   );
 }
 export function Catalogue({ email = "" }: { email?: string }) {
+  const counts = useCounts();
+  const [query, Q] = useState(""),
+    [method, methodTo] = useState("BDT · Request payment instructions");
+  const [filter, setFilter] = useState("All");
   const [items, I] = useState<Offer[]>(),
     [item, S] = useState<Offer>(),
     [sale, P] = useState<Receipt>(),
@@ -114,7 +128,7 @@ export function Catalogue({ email = "" }: { email?: string }) {
   useEffect(() => {
     let active = true;
     db?.from("studio_offers")
-      .select("id,title,description,price,active")
+      .select("id,title,description,price,active,platform")
       .eq("active", true)
       .order("created_at")
       .order("title")
@@ -128,22 +142,80 @@ export function Catalogue({ email = "" }: { email?: string }) {
       active = false;
     };
   }, []);
+  const shown = items
+    ?.filter((o) =>
+      matchesProduct(query, o.title, o.description, o.platform || "Service"),
+    )
+    .filter(
+      (o) =>
+        filter === "All" ||
+        (filter === "Paid"
+          ? !!o.price
+          : filter === "Services"
+            ? !o.platform
+            : filter === o.platform),
+    );
   return (
     <div className="catalogue">
+      <form
+        className="productSearch"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const q = String(new FormData(e.currentTarget).get("q") || "").trim();
+          Q(q);
+          if (q) recordStep("Product search", q);
+        }}
+      >
+        <input
+          aria-label="Search products"
+          name="q"
+          type="search"
+          maxLength={60}
+          placeholder="Search software and services"
+          onChange={(e) => {
+            if (!e.target.value) Q("");
+          }}
+        />
+        <button>Search</button>
+      </form>
+      <div className="productFilters" role="group" aria-label="Product filters">
+        {["All", "Android", "Windows", "Free", "Paid", "Services"].map((f) => (
+          <button
+            key={f}
+            aria-pressed={f === filter}
+            onClick={() => {
+              setFilter(f);
+              recordStep("Filter", f);
+            }}
+          >
+            {f}
+          </button>
+        ))}
+      </div>
+      <FreeApps query={query} counts={counts} email={email} filter={filter} />
       {!items ? (
         <p>Loading services…</p>
-      ) : !items.length ? (
-        <p>{error || "No active packages. Contact us for a custom quote."}</p>
+      ) : !shown?.length ? (
+        filter === "Free" ? null : (
+          <p>{error || "No matching paid products or services."}</p>
+        )
       ) : (
         <div className="offerGrid">
-          {items.map((o) => (
-            <article key={o.id}>
-              <ShoppingBag size={21} />
+          {shown.map((o) => (
+            <article key={o.id} data-product={o.title}>
+              <span className="platform">
+                <ShoppingBag size={18} />
+                {o.platform || "Service"} · {o.price ? "Paid" : "Custom quote"}
+              </span>
               <h3>{o.title}</h3>
               <p>{o.description}</p>
+              {o.platform && <Count paid id={o.id} counts={counts} />}
               <strong>{amount(o.price)}</strong>
               <button
                 onClick={() => {
+                  methodTo("BDT · Request payment instructions");
+                  recordStep("Order opened", o.title);
                   S(o);
                   P(undefined);
                   E("");
@@ -151,7 +223,8 @@ export function Catalogue({ email = "" }: { email?: string }) {
                   dialog.current?.showModal();
                 }}
               >
-                Order now <ArrowUpRight size={16} />
+                {o.platform ? "Buy now" : "Order now"}{" "}
+                <ArrowUpRight size={16} />
               </button>
             </article>
           ))}
@@ -185,7 +258,13 @@ export function Catalogue({ email = "" }: { email?: string }) {
                 : "We will contact you to confirm scope and pricing."}{" "}
               Keep your order number. No payment has been confirmed yet.
             </p>
-            <Pay order={sale} />
+            {method.startsWith("USD") ? (
+              <p>
+                USD invoice requested. Please wait for our quote before paying.
+              </p>
+            ) : (
+              <Pay order={sale} />
+            )}
             <p>
               Use the same verified email in your client portal to see orders
               and deliveries.
@@ -212,7 +291,8 @@ export function Catalogue({ email = "" }: { email?: string }) {
                       shown_price: item.price,
                       buyer: f.get("buyer"),
                       person: f.get("person"),
-                      details: f.get("details"),
+                      details:
+                        "[" + method + "] " + String(f.get("details")).trim(),
                     }),
                   });
                   if (!res.ok)
@@ -222,6 +302,7 @@ export function Catalogue({ email = "" }: { email?: string }) {
                         : "Check the details or reload to see updated pricing.",
                     );
                   P({ ...(await res.json()), request_id: request.current });
+                  recordStep("Order submitted", item.title);
                 } catch {
                   E(
                     "Connection interrupted. Retry here to avoid a duplicate order.",
@@ -233,6 +314,24 @@ export function Catalogue({ email = "" }: { email?: string }) {
             >
               <h2>{item.title}</h2>
               <b>{amount(item.price)}</b>
+              <label>
+                Payment preference
+                <select
+                  value={method}
+                  onChange={(e) => methodTo(e.target.value)}
+                >
+                  <option>BDT · Request payment instructions</option>
+                  <option>BDT · Bank transfer enquiry</option>
+                  <option>BDT · bKash merchant enquiry</option>
+                  <option>BDT · Nagad merchant enquiry</option>
+                  <option>USD · International invoice request</option>
+                </select>
+              </label>
+              <p>
+                {method.startsWith("USD")
+                  ? "Listed prices are in BDT. Wait for a separate USD quote and confirmed bank instructions before paying."
+                  : "Payment methods depend on approval. Wait for official instructions. Do not send funds to a personal wallet."}
+              </p>
               <input
                 required
                 minLength={2}
@@ -255,7 +354,7 @@ export function Catalogue({ email = "" }: { email?: string }) {
                 required
                 name="details"
                 minLength={3}
-                maxLength={1200}
+                maxLength={1100}
                 placeholder="Describe your requirements and timeline"
                 aria-label="Requirements"
               />
@@ -298,8 +397,11 @@ function OfferForm({ offer, done }: { offer?: Offer; done: () => void }) {
             title: String(f.get("title")).trim(),
             description: String(f.get("description")).trim(),
             price: f.get("price") ? Number(f.get("price")) : null,
+            platform: f.get("platform") || null,
             checkout: String(f.get("link")).trim() || null,
           };
+        if (values.platform && !values.price)
+          return N("Enter a price for paid software.");
         if (values.checkout && !values.price)
           return N("Enter a price before adding checkout.");
         B(true);
@@ -336,6 +438,14 @@ function OfferForm({ offer, done }: { offer?: Offer; done: () => void }) {
         placeholder="What is included? Specify term and renewal conditions."
         defaultValue={offer?.description}
       />
+      <label>
+        Product type
+        <select name="platform" defaultValue={offer?.platform || ""}>
+          <option value="">Service or package</option>
+          <option value="Android">Paid Android app</option>
+          <option value="Windows">Paid Windows app</option>
+        </select>
+      </label>
       <input
         name="price"
         aria-label="Price"
@@ -420,7 +530,12 @@ function SaleCard({
         </p>
       )}
       <p>{s.brief}</p>
-      {!admin && <Pay order={s} />}
+      {!admin &&
+        (s.brief.startsWith("[USD") && s.state === "Quoted" ? (
+          <p>Await the international invoice before paying.</p>
+        ) : (
+          <Pay order={s} />
+        ))}
       {admin && s.state === "Requested" && (
         <form
           onSubmit={(e) => {
@@ -490,6 +605,15 @@ function SaleCard({
         </button>
       )}
       {admin && s.reference && <p>Transaction · {s.reference}</p>}
+      {admin && s.offer_id && s.state === "Paid" && (
+        <PaidDelivery
+          offer={s.offer_id}
+          admin
+          order={s.id}
+          email={s.email}
+          deliver={(f) => act("deliver", f)}
+        />
+      )}
       {admin && s.state === "Paid" && (
         <form
           onSubmit={(e) => {
@@ -507,7 +631,15 @@ function SaleCard({
           <button disabled={busy}>Release to client portal</button>
         </form>
       )}
-      {s.delivery && (
+      {s.delivery?.startsWith("app:") && !admin && (
+        <PaidDelivery
+          admin={false}
+          order={s.id}
+          email={s.email}
+          delivery={s.delivery}
+        />
+      )}
+      {s.delivery && !s.delivery.startsWith("app:") && (
         <div data-copy="" className="delivery">
           <b>Delivery</b>
           <p>{s.delivery}</p>
@@ -584,9 +716,10 @@ export function Orders({ admin, email }: { admin: boolean; email: string }) {
   }, [version, admin, page, filter]);
   return (
     <div className="sales">
+      {admin && <DownloadManager offers={offers} />}
       {admin ? (
         <details>
-          <summary>Manage services & packages</summary>
+          <summary>Manage paid software, services & packages</summary>
           <p>
             Use merchant-hosted payment pages only. Leave the link blank to
             agree payment directly. Updates apply to new orders.

@@ -852,7 +852,7 @@ button:disabled {
 
 .businessContact {
   display: grid;
-  gap: .55rem;
+  gap: 0.55rem;
   min-width: 0;
   max-width: min(100%, 34ch);
   font-style: normal;
@@ -860,16 +860,165 @@ button:disabled {
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
-.businessContact a {color: #234ccc; text-decoration: underline; text-underline-offset: .2em;}
-.businessContact a:hover {color: #15246e;}
-.businessContact:not(footer *) {padding: 1rem; border-radius: 1rem; background: #f0f5ff; margin-block: 1rem;}
+.businessContact a {
+  color: #234ccc;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.businessContact a:hover {
+  color: #15246e;
+}
+.businessContact:not(footer *) {
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #f0f5ff;
+  margin-block: 1rem;
+}
 
-.summaryGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px;margin:18px 0}
-.summaryGrid div,.ops .record {background:#f2f6ff;border:1px solid #dce5f6;border-radius:14px;padding:16px;overflow-wrap:anywhere}
-.summaryGrid strong {display:block;font-size:1.5rem;color:#223ebe}
-.ops {margin-block:16px;overflow-wrap:anywhere}
-.ops summary{cursor:pointer;font-weight:700;color:#223ebe}
-.ops .record{margin-block:12px;white-space:pre-wrap}
-.ops form,.ops label {display:grid;gap:10px;min-width:0;text-align:left}
-.ops form {margin-block:14px}
-.ops input,.ops select,.ops textarea{box-sizing:border-box;max-width:100%;width:100%;min-width:0;border:1px solid #c9d5eb;padding:12px;border-radius:10px;background:white;color:#162341;font:inherit}
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.summaryGrid div,
+.ops .record {
+  background: #f2f6ff;
+  border: 1px solid #dce5f6;
+  border-radius: 14px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.summaryGrid strong {
+  display: block;
+  font-size: 1.5rem;
+  color: #223ebe;
+}
+.ops {
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.ops summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #223ebe;
+}
+.ops .record {
+  margin-block: 12px;
+  white-space: pre-wrap;
+}
+.ops form,
+.ops label {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+}
+.ops form {
+  margin-block: 14px;
+}
+.ops input,
+.ops select,
+.ops textarea {
+  box-sizing: border-box;
+  max-width: 100%;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #c9d5eb;
+  padding: 12px;
+  border-radius: 10px;
+  background: white;
+  color: #162341;
+  font: inherit;
+}
+
+.productFilters,
+.platform {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.productFilters {
+  margin: 24px 0;
+}
+.productFilters button {
+  padding: 9px 16px;
+  border-radius: 32px;
+  background: white;
+  border: 1px solid var(--line);
+  color: #203155;
+  font-size: 14px;
+}
+.productFilters button[aria-pressed="true"] {
+  background: #2446cc;
+  color: white;
+  border-color: #2446cc;
+}
+.platform {
+  font-size: 13px;
+  font-weight: 750;
+  color: #2542ac;
+}
+.catalogue .offerGrid article {
+  border-radius: 18px;
+}
+.catalogue .offerGrid details {
+  font-size: 13px;
+  margin: 12px 0 22px;
+  max-width: 100%;
+  cursor: pointer;
+}
+.catalogue code {
+  user-select: text;
+  word-break: break-all;
+}
+.catalogue form label,
+.downloads form label {
+  display: block;
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.catalogue .agree input {
+  width: auto;
+  margin-right: 6px;
+}
+.downloads section {
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0;
+  overflow-wrap: anywhere;
+}
+.downloads input,
+.downloads select {
+  max-width: 100%;
+}
+.catalogue form label input:not([type="checkbox"]),
+.sales form label select,
+.downloads form label input,
+.downloads form label textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.downloadCount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #41507a;
+  margin-bottom: 14px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.productSearch {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: 600px;
+}
+.productSearch button {
+  width: auto;
+}
+.productSearch input {
+  flex: 1;
+}
